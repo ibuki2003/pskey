@@ -4,7 +4,9 @@ const en: Locale = {
   addServer: "Add Server",
   addingServer: "Adding a new server",
   areYouSure: "Are you sure?",
-  confirmYourURL: "Please confirm URL.",
+  serverAddConfirmURL: "Please check the server URL.",
+  serverAddConfirmSupportedServer:
+    "Please check that the URL is correct and points to a Misskey server.",
   cancel: "Cancel",
   customCSS: "Custom CSS",
   customScripts: "Scripts (JavaScript)",

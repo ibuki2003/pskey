@@ -218,7 +218,7 @@ function AppContent(props: {
                 v = normalizeServerURL(v);
               } catch (e: unknown) {
                 console.error(e);
-                Alert.alert(t("invalidURL"), t("confirmYourURL"));
+                Alert.alert(t("invalidURL"), t("serverAddConfirmURL"));
                 return Promise.reject();
               }
               await servers
@@ -229,7 +229,7 @@ function AppContent(props: {
                 .catch((e) => {
                   Alert.alert(
                     t("failedToFetchServer"),
-                    t("confirmYourURL") + "\n" + e.message
+                    t("serverAddConfirmSupportedServer") + "\n\n" + e.message
                   );
                   return Promise.reject();
                 });

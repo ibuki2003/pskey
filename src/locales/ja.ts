@@ -3,7 +3,9 @@ const ja = {
   addingServer: "新しいサーバーを追加する",
   areYouSure: "本当によろしいですか？",
   cancel: "キャンセル",
-  confirmYourURL: "URLを確認してください。",
+  serverAddConfirmURL: "サーバーのURLを確認してください。",
+  serverAddConfirmSupportedServer:
+    "URLが正しいか、Misskeyサーバーであるか確認してください。",
   customCSS: "カスタムCSS",
   customScripts: "スクリプト (JavaScript)",
   delete: "削除",
