@@ -16,7 +16,7 @@ interface Props {
   innerKey?: string;
 
   innerProps?: React.ComponentProps<typeof WebView>;
-  innerRef?: React.RefObject<WebView>;
+  innerRef?: React.RefObject<WebView | null>;
 
   requesterRef?: React.MutableRefObject<WVRequester | null>;
 }

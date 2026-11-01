@@ -122,7 +122,7 @@ export function composeNotification(
       return {
         title: `${notif.reaction} ${userName(notif.user)}`,
         body: notif.note.text ?? "",
-        iconUrl: notif.user.avatarUrl,
+        iconUrl: notif.user.avatarUrl ?? undefined,
         badgeUrl: emojiUrl(srcDomain, notif.reaction) ?? undefined,
       };
 
@@ -132,7 +132,7 @@ export function composeNotification(
           userName: userName(notif.user),
         }),
         body: notif.note.text ?? "",
-        iconUrl: notif.user.avatarUrl,
+        iconUrl: notif.user.avatarUrl ?? undefined,
         badgeUrl: getMkStaticIcon(srcDomain, "arrow-back-up"),
       };
 
@@ -142,7 +142,7 @@ export function composeNotification(
           userName: userName(notif.user),
         }),
         body: notif.note.text ?? "",
-        iconUrl: notif.user.avatarUrl,
+        iconUrl: notif.user.avatarUrl ?? undefined,
         badgeUrl: getMkStaticIcon(srcDomain, "repeat"),
       };
 
@@ -152,7 +152,7 @@ export function composeNotification(
           userName: userName(notif.user),
         }),
         body: notif.note.text ?? "",
-        iconUrl: notif.user.avatarUrl,
+        iconUrl: notif.user.avatarUrl ?? undefined,
         badgeUrl: getMkStaticIcon(srcDomain, "quote"),
       };
 
@@ -162,7 +162,7 @@ export function composeNotification(
           userName: userName(notif.user),
         }),
         body: notif.note.text ?? "",
-        iconUrl: notif.user.avatarUrl,
+        iconUrl: notif.user.avatarUrl ?? undefined,
         badgeUrl: getMkStaticIcon(srcDomain, "at"),
       };
 
@@ -172,7 +172,7 @@ export function composeNotification(
           userName: userName(notif.user),
         }),
         body: "",
-        iconUrl: notif.user.avatarUrl,
+        iconUrl: notif.user.avatarUrl ?? undefined,
         badgeUrl: getMkStaticIcon(srcDomain, "user-plus"),
       };
 
@@ -182,7 +182,7 @@ export function composeNotification(
           userName: userName(notif.user),
         }),
         body: "",
-        iconUrl: notif.user.avatarUrl,
+        iconUrl: notif.user.avatarUrl ?? undefined,
         badgeUrl: getMkStaticIcon(srcDomain, "circle-check"),
       };
 
@@ -192,7 +192,7 @@ export function composeNotification(
           userName: userName(notif.user),
         }),
         body: "",
-        iconUrl: notif.user.avatarUrl,
+        iconUrl: notif.user.avatarUrl ?? undefined,
         badgeUrl: getMkStaticIcon(srcDomain, "user-plus"),
       };
 

@@ -146,6 +146,36 @@ describe("push message handling", () => {
     expect(makeNotification).not.toHaveBeenCalled();
   });
 
+  it.each<FirebaseMessagingTypes.RemoteMessage["data"]>([
+    { webpush_message: { value: "invalid" }, src_domain: domain },
+    { webpush_message: "ciphertext", src_domain: { host: domain } },
+    { webpush_message: "ciphertext" },
+  ])(
+    "ignores malformed required push fields before loading keys: %j",
+    async (data) => {
+      await messageHandler({ ...message(), data });
+      expect(loadPushKeys).not.toHaveBeenCalled();
+      expect(decryptMessage).not.toHaveBeenCalled();
+      expect(makeNotification).not.toHaveBeenCalled();
+    }
+  );
+
+  it("uses the server group when optional account metadata is not a string", async () => {
+    await messageHandler(
+      message({
+        webpush_message: "ciphertext",
+        src_domain: domain,
+        name: { unexpected: true },
+      })
+    );
+    expect(makeNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        group: domain,
+        subtitle: domain,
+      })
+    );
+  });
+
   it.each(["decryption", "json"])(
     "does not post a notification after a %s failure",
     async (failure) => {

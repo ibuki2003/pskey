@@ -5,7 +5,6 @@ import ja from "@/locales/ja";
 import i18n from "i18next";
 
 i18n.use(initReactI18next).init({
-  compatibilityJSON: "v3",
   resources: {
     en: { translation: en },
     ja: { translation: ja },

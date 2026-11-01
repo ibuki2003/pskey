@@ -76,6 +76,31 @@ describe("Misskey notification interpretation", () => {
   });
 
   it.each([
+    "reaction",
+    "reply",
+    "renote",
+    "quote",
+    "mention",
+    "follow",
+    "followRequestAccepted",
+    "receiveFollowRequest",
+  ])(
+    "normalizes an absent avatar to an optional native image for %s",
+    (type) => {
+      const notification = composeNotification(
+        domain,
+        wrap({
+          type,
+          reaction: "😀",
+          user: { ...user, avatarUrl: null },
+          note: { text: "note" },
+        })
+      );
+      expect(notification).toHaveProperty("iconUrl", undefined);
+    }
+  );
+
+  it.each([
     [{ header: "heading", body: "details" }, "heading", "details"],
     [{ body: "details" }, "details", ""],
     [{ header: "heading" }, "heading", ""],

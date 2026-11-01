@@ -169,8 +169,12 @@ export default async function messageHandler(
 
   if ("webpush_message" in data) {
     const msg = data.webpush_message;
-    const name: string | null = data.name;
     const domain = data.src_domain;
+    if (typeof msg !== "string" || typeof domain !== "string") {
+      console.log("Invalid push data");
+      return;
+    }
+    const name = typeof data.name === "string" ? data.name : null;
     const src = name ? `@${name}@${domain}` : domain;
 
     const keys = await loadPushKeys();
