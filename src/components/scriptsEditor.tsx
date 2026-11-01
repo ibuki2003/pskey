@@ -92,6 +92,7 @@ const ScriptsEditor: React.FC<Props> = (props) => {
       </View>
       {props.value === null ? (
         <View style={[props.style_bg, styles.listBox]}>
+          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
           <ActivityIndicator color={(props.style_fg as any).color} />
         </View>
       ) : (

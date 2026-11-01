@@ -209,7 +209,8 @@ function AppContent(props: {
               }
               try {
                 v = normalizeServerURL(v);
-              } catch (e) {
+              } catch (e: unknown) {
+                console.error(e);
                 Alert.alert(t("invalidURL"), t("confirmYourURL"));
                 return Promise.reject();
               }

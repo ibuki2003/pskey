@@ -271,7 +271,7 @@ const ConfigModal: React.FC<Props> = (props) => {
               'window.location.href = "https://misskey.io/@fuwa2003"'
             )
             .then(() => props.onClose(false))
-            .catch((_) => Linking.openURL("https://misskey.io/@fuwa2003"))
+            .catch(() => Linking.openURL("https://misskey.io/@fuwa2003"))
             .catch((e) => Alert.alert(t("errorOccured"), e.message));
         }}
       >
