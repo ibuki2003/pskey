@@ -20,6 +20,12 @@ type MisskeyMeta = {
   iconUrl: string;
 };
 
+type MastodonInstance = {
+  name: string;
+  icon?: { src?: string | null } | { src?: string | null }[] | null;
+  thumbnail?: { url?: string | null } | null;
+};
+
 const SERVERS_KEY = "servers";
 
 // "migration"
@@ -52,13 +58,35 @@ async function loadServers(): Promise<ServerConfig[]> {
 }
 
 async function fetchServerInfo(domain: string) {
-  const metadata = (await fetch(`https://${domain}/api/meta`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ detail: false }),
-  }).then((res) => res.json())) as MisskeyMeta;
+  let metadata: MisskeyMeta;
+  try {
+    const response = await fetch(`https://${domain}/api/meta`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ detail: false }),
+    });
+    if (!response.ok) {
+      throw new Error(`Failed to fetch server metadata: ${response.status}`);
+    }
+    metadata = (await response.json()) as MisskeyMeta;
+  } catch {
+    const response = await fetch(`https://${domain}/api/v2/instance`);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch server instance: ${response.status}`);
+    }
+    const instance = (await response.json()) as MastodonInstance;
+    metadata = {
+      name: instance.name,
+      iconUrl:
+        (Array.isArray(instance.icon)
+          ? instance.icon.find((icon) => icon.src != null)?.src
+          : instance.icon?.src) ??
+        instance.thumbnail?.url ??
+        "",
+    };
+  }
 
   return {
     domain,

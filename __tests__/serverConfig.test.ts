@@ -40,6 +40,7 @@ beforeEach(() => {
   jest.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     const domain = new URL(String(input)).hostname;
     return {
+      ok: true,
       json: async () => ({
         name: `Updated ${domain}`,
         iconUrl: `https://${domain}/new.png`,
@@ -96,6 +97,74 @@ describe("stored server migration", () => {
 });
 
 describe("server selection and persistence", () => {
+  it.each([
+    [{ src: "https://example/icon.png" }, "https://example/icon.png"],
+    [[{ src: "https://example/array.png" }], "https://example/array.png"],
+    [[{}, { src: "https://example/next.png" }], "https://example/next.png"],
+    [[], "https://example/thumbnail.png"],
+    [null, "https://example/thumbnail.png"],
+  ])("falls back to instance metadata with icon %j", async (icon, iconUrl) => {
+    jest.mocked(fetch).mockImplementation(async (input) => {
+      if (String(input).endsWith("/api/meta")) {
+        return { ok: false, status: 404 } as Response;
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          name: "Mastodon",
+          icon,
+          thumbnail: { url: "https://example/thumbnail.png" },
+        }),
+      } as Response;
+    });
+    const hook = await renderHook(() => useServers(null));
+    await act(async () => hook.current.add(first));
+    expect(fetch).toHaveBeenCalledWith(`https://${first}/api/v2/instance`);
+    expect(hook.current.servers.get(first)).toMatchObject({
+      name: "Mastodon",
+      iconUrl,
+    });
+  });
+
+  it.each(["network", "json"])(
+    "falls back after a meta %s error",
+    async (failure) => {
+      jest.mocked(fetch).mockImplementation(async (input) => {
+        if (String(input).endsWith("/api/meta")) {
+          if (failure === "network") throw new Error("Network error");
+          return {
+            ok: true,
+            json: async () => {
+              throw new SyntaxError("Invalid JSON");
+            },
+          } as unknown as Response;
+        }
+        return {
+          ok: true,
+          json: async () => ({
+            name: "Mastodon",
+            thumbnail: { url: "icon.png" },
+          }),
+        } as Response;
+      });
+      const hook = await renderHook(() => useServers(null));
+      await act(async () => hook.current.add(first));
+      expect(hook.current.servers.get(first)?.name).toBe("Mastodon");
+    }
+  );
+
+  it("does not save a server when both endpoints fail", async () => {
+    jest
+      .mocked(fetch)
+      .mockResolvedValue({ ok: false, status: 503 } as Response);
+    const hook = await renderHook(() => useServers(null));
+    await act(async () => {
+      await expect(hook.current.add(first)).rejects.toThrow("503");
+    });
+    expect(storage.save).not.toHaveBeenCalled();
+    expect(hook.current.servers.size).toBe(0);
+  });
+
   it("waits for stored servers before resolving a lazy initial URL", async () => {
     const loaded = deferred<ServerConfig[]>();
     jest.mocked(storage.getAllDataForKey).mockReturnValue(loaded.promise);
@@ -140,6 +209,7 @@ describe("server selection and persistence", () => {
         body: JSON.stringify({ detail: false }),
       })
     );
+    expect(fetch).not.toHaveBeenCalledWith(`https://${first}/api/v2/instance`);
     const added = hook.current.servers.get(first);
     expect(added).toEqual({
       domain: first,
