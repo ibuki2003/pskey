@@ -13,7 +13,8 @@ interface ImagedPickerProps {
 
 const ImagedPicker: React.FC<ImagedPickerProps> = (props) => {
   const [minHeight, setMinHeight] = React.useState(0);
-  const style = StyleSheet.flatten(props.style);
+  const { color, backgroundColor, ...layoutStyle } =
+    StyleSheet.flatten(props.style) ?? {};
   const selectedIdx = React.useMemo(() => {
     return props.items.findIndex((item) => item.value === props.selectedValue);
   }, [props.items, props.selectedValue]);
@@ -25,15 +26,16 @@ const ImagedPicker: React.FC<ImagedPickerProps> = (props) => {
         imageUrl: item.imageUrl,
       }))}
       selected={selectedIdx}
-      color={style?.color}
-      popupBackgroundColor={style?.backgroundColor}
+      color={color}
+      popupBackgroundColor={backgroundColor}
       onChange={(event) => {
         const idx = event.nativeEvent.position;
         const item = props.items[idx];
         if (item) props.onChange(item.value);
       }}
       onMeasuredHeight={(event) => setMinHeight(event.nativeEvent.height)}
-      style={[props.style, { minHeight }]}
+      // Spinner's native background contains the arrow; do not paint over it.
+      style={[layoutStyle, { minHeight }]}
     />
   );
 };

@@ -22,13 +22,13 @@ const event = <T>(nativeEvent: T) =>
   ({ nativeEvent }) as NativeSyntheticEvent<T>;
 
 describe("ImagedPicker", () => {
-  it("passes images and theme colors to the native picker", async () => {
+  it("passes theme colors as props without painting over the native arrow", async () => {
     const renderer = await render(
       React.createElement(ImagedPicker, {
         items,
         selectedValue: "two",
         onChange: jest.fn(),
-        style: [{ color: "#fff" }, { backgroundColor: "#123456" }],
+        style: [{ color: "#fff" }, { backgroundColor: "#123456", flex: 1 }],
       })
     );
     const props = renderer.root.findByType(NativePicker).props as NativeProps;
@@ -38,6 +38,10 @@ describe("ImagedPicker", () => {
     expect(props.selected).toBe(1);
     expect(props.color).toBe("#fff");
     expect(props.popupBackgroundColor).toBe("#123456");
+    expect(StyleSheet.flatten(props.style)).toEqual({
+      flex: 1,
+      minHeight: 0,
+    });
   });
 
   it("recalculates the index when items change without a value change", async () => {
