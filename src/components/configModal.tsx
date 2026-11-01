@@ -10,6 +10,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { TabBar, TabView } from "react-native-tab-view";
 import ScriptsEditor from "./scriptsEditor";
 import { WVRequester, minifyScript } from "./web";
@@ -284,50 +285,54 @@ const ConfigModal: React.FC<Props> = (props) => {
 
   return (
     <Modal animationType="none" transparent={true} visible={props.open}>
-      <View style={styles.centeredView}>
-        <View style={[styles.modalView, style_bg]}>
-          <View style={[styles.modalTitleView]}>
-            <Text style={[styles.modalTitle, style_fg]}>
-              {t("serverConfigFor", { serverName: props.oldConfig.name })}
-            </Text>
-            <Pressable onPress={() => props.onClose(false)} role="button">
-              <Text style={[{ fontSize: 20 }, style_fg]} aria-label="close">
-                ×
+      <SafeAreaProvider style={styles.backdrop}>
+        <SafeAreaView style={styles.centeredView}>
+          <View style={[styles.modalView, style_bg]}>
+            <View style={[styles.modalTitleView]}>
+              <Text style={[styles.modalTitle, style_fg]}>
+                {t("serverConfigFor", { serverName: props.oldConfig.name })}
               </Text>
-            </Pressable>
+              <Pressable onPress={() => props.onClose(false)} role="button">
+                <Text style={[{ fontSize: 20 }, style_fg]} aria-label="close">
+                  ×
+                </Text>
+              </Pressable>
+            </View>
+            <TabView
+              style={styles.flexView}
+              navigationState={{
+                index: tnIndex,
+                routes: tnTabs,
+              }}
+              renderTabBar={customTabBar}
+              onIndexChange={setTnIndex}
+              renderScene={({ route }) => {
+                switch (route.key) {
+                  case "main":
+                    return mainTab;
+                  case "experimental":
+                    return experimentalTab;
+                  case "info":
+                    return infoTab;
+                }
+              }}
+            />
           </View>
-          <TabView
-            style={styles.flexView}
-            navigationState={{
-              index: tnIndex,
-              routes: tnTabs,
-            }}
-            renderTabBar={customTabBar}
-            onIndexChange={setTnIndex}
-            renderScene={({ route }) => {
-              switch (route.key) {
-                case "main":
-                  return mainTab;
-                case "experimental":
-                  return experimentalTab;
-                case "info":
-                  return infoTab;
-              }
-            }}
-          />
-        </View>
-      </View>
+        </SafeAreaView>
+      </SafeAreaProvider>
     </Modal>
   );
 };
 
 const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.5)",
+  },
   centeredView: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    paddingTop: 22,
-    backgroundColor: "rgba(0,0,0,0.5)",
   },
   modalView: {
     width: "90%",
