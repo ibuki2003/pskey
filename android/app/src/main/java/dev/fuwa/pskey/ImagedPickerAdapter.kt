@@ -8,7 +8,7 @@ import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.ImageView
 import android.widget.TextView
-import coil.load
+import coil3.load
 
 class ImagePickerAdapter(
   applicationContext: Context?,

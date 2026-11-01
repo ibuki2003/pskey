@@ -3,45 +3,34 @@ package dev.fuwa.pskey
 import android.util.Log
 import android.view.View
 import android.widget.AdapterView
-import com.facebook.infer.annotation.Assertions
 import com.facebook.react.bridge.Arguments
-import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReadableArray
 import com.facebook.react.bridge.WritableMap
-import com.facebook.react.uimanager.BaseViewManager
-import com.facebook.react.uimanager.LayoutShadowNode
+import com.facebook.react.uimanager.SimpleViewManager
 import com.facebook.react.uimanager.ThemedReactContext
 import com.facebook.react.uimanager.UIManagerHelper
 import com.facebook.react.uimanager.ViewProps
+import com.facebook.react.uimanager.ViewManagerDelegate
 import com.facebook.react.uimanager.annotations.ReactProp
 import com.facebook.react.uimanager.events.Event
 import com.facebook.react.uimanager.events.EventDispatcher
+import com.facebook.react.viewmanagers.ImagedPickerManagerDelegate
+import com.facebook.react.viewmanagers.ImagedPickerManagerInterface
 
 
-class ImagePickerManager(
-  private val reactContext: ReactApplicationContext,
-) : BaseViewManager<ImagedPicker, ImagePickerShadowNode>() {
+class ImagePickerManager :
+  SimpleViewManager<ImagedPicker>(), ImagedPickerManagerInterface<ImagedPicker> {
+  private val delegate = ImagedPickerManagerDelegate(this)
+
+  override fun getDelegate(): ViewManagerDelegate<ImagedPicker> = delegate
 
   override fun getName() = REACT_CLASS
 
-  /**
-   * Return a FrameLayout which will later hold the Fragment
-   */
   override fun createViewInstance(reactContext: ThemedReactContext) =
     ImagedPicker(reactContext)
 
-  override fun createShadowNodeInstance(): ImagePickerShadowNode {
-    return ImagePickerShadowNode()
-  }
-
-  override fun getShadowNodeClass(): Class<out ImagePickerShadowNode> {
-    return ImagePickerShadowNode::class.java
-  }
-
-  override fun updateExtraData(p0: ImagedPicker, p1: Any?) {}
-
   @ReactProp(name = "items")
-  fun setItems(view: ImagedPicker, items: ReadableArray?) {
+  override fun setItems(view: ImagedPicker, items: ReadableArray?) {
     if (items != null) {
       Log.i("pskey", items.toString())
       (view.adapter as ImagePickerAdapter).items =
@@ -56,10 +45,8 @@ class ImagePickerManager(
   }
 
   @ReactProp(name = "selected")
-  fun setSelected(view: ImagedPicker, selected: Int?) {
-    if (selected != null) {
-      view.setSelection = selected
-    }
+  override fun setSelected(view: ImagedPicker, selected: Int) {
+    view.setSelection = selected
   }
 
   override fun onAfterUpdateTransaction(view: ImagedPicker) {
@@ -69,18 +56,23 @@ class ImagePickerManager(
   }
 
   @ReactProp(name = ViewProps.COLOR, customType = "Color")
-  fun setColor(view: ImagedPicker, color: Int?) {
+  override fun setColor(view: ImagedPicker, color: Int?) {
     view.setColor(color)
   }
 
-  @ReactProp(name = ViewProps.BACKGROUND_COLOR)
-  fun setBackgroundColor(view: ImagedPicker, backgroundColor: Int?) {
+  @ReactProp(name = "popupBackgroundColor", customType = "Color")
+  override fun setPopupBackgroundColor(view: ImagedPicker, backgroundColor: Int?) {
     view.setPopupBackgroundColor(backgroundColor)
   }
 
   override fun addEventEmitters(reactContext: ThemedReactContext, view: ImagedPicker) {
-    val dispatcher = UIManagerHelper.getEventDispatcherForReactTag(reactContext, view.id)
+    val dispatcher = UIManagerHelper.getEventDispatcher(reactContext)
     if (dispatcher != null) {
+      view.onMeasuredHeight = { height ->
+        dispatcher.dispatchEvent(
+          PickerMeasuredHeightEvent(UIManagerHelper.getSurfaceId(view), view.id, height)
+        )
+      }
       val eventEmitter = PickerEventEmitter(
         view,
         dispatcher
@@ -88,6 +80,17 @@ class ImagePickerManager(
 
       view.onItemSelectedListener = eventEmitter
     }
+  }
+
+  override fun getExportedCustomDirectEventTypeConstants(): Map<String, Any> =
+    mapOf(PickerMeasuredHeightEvent.EVENT_NAME to mapOf(
+      "registrationName" to "onMeasuredHeight"
+    ))
+
+  override fun onDropViewInstance(view: ImagedPicker) {
+    view.onMeasuredHeight = null
+    view.onItemSelectedListener = null
+    super.onDropViewInstance(view)
   }
 
   override fun getExportedCustomBubblingEventTypeConstants(): Map<String, Any> {
@@ -102,7 +105,6 @@ class ImagePickerManager(
 
   companion object {
     private const val REACT_CLASS = "ImagedPicker"
-    // private const val COMMAND_CREATE = 1
   }
 
   class PickerEventEmitter(
@@ -121,7 +123,6 @@ class ImagePickerManager(
     }
 
     override fun onNothingSelected(parent: AdapterView<*>?) {
-      TODO("Not yet implemented")
     }
 
   }
@@ -129,32 +130,6 @@ class ImagePickerManager(
 
 // NOTE: code referred to react-native-picker (licensed under MIT License, Facebook, Inc.)
 // https://github.com/react-native-picker/picker
-
-class ImagePickerShadowNode : LayoutShadowNode() {
-  override fun setLocalData(data: Any) {
-    Assertions.assertCondition(data is ReactPickerLocalData)
-    setStyleMinHeight((data as ReactPickerLocalData).height.toFloat())
-  }
-}
-
-class ReactPickerLocalData(val height: Int) {
-  override fun equals(other: Any?): Boolean {
-    if (this === other) return true
-    if (other == null || javaClass != other.javaClass) return false
-    val that = other as ReactPickerLocalData
-    return height == that.height
-  }
-
-  override fun hashCode(): Int {
-    return 31 + height
-  }
-
-  override fun toString(): String {
-    return "RectPickerLocalData{" +
-      "height=" + height +
-      '}'
-  }
-}
 
 internal class PickerItemSelectEvent(surfaceId: Int, viewTag: Int, private val position: Int) :
   Event<PickerItemSelectEvent>(surfaceId, viewTag) {
@@ -169,5 +144,18 @@ internal class PickerItemSelectEvent(surfaceId: Int, viewTag: Int, private val p
 
   companion object {
     const val EVENT_NAME = "topChange"
+  }
+}
+
+internal class PickerMeasuredHeightEvent(surfaceId: Int, viewTag: Int, private val height: Float) :
+  Event<PickerMeasuredHeightEvent>(surfaceId, viewTag) {
+  override fun getEventData(): WritableMap = Arguments.createMap().apply {
+    putDouble("height", height.toDouble())
+  }
+
+  override fun getEventName() = EVENT_NAME
+
+  companion object {
+    const val EVENT_NAME = "topMeasuredHeight"
   }
 }

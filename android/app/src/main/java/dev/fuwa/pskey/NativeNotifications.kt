@@ -6,14 +6,15 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.pm.PackageManager
 import android.content.Intent
-import android.graphics.drawable.BitmapDrawable
 import android.os.Build
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.graphics.drawable.IconCompat
-import coil.Coil
-import coil.request.ImageRequest
+import coil3.SingletonImageLoader
+import coil3.request.ImageRequest
+import coil3.request.target
+import coil3.toBitmap
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
@@ -102,25 +103,25 @@ class NativeNotifications(reactContext: ReactApplicationContext) :
       if (notification.hasKey("badgeUrl")) {
         ImageRequest.Builder(this.reactApplicationContext)
           .data(notification.getString("badgeUrl"))
-          .target { drawable ->
-            val bm = (drawable as BitmapDrawable).bitmap
+          .target { image ->
+            val bm = image.toBitmap()
             builder.setSmallIcon(IconCompat.createWithBitmap(bm))
             manager.notify(NOTIFY_TAG, id, builder.build())
           }
           .build()
-          .let { Coil.imageLoader(this.reactApplicationContext).enqueue(it) }
+          .let { SingletonImageLoader.get(this.reactApplicationContext).enqueue(it) }
 
       // large icon
       if (notification.hasKey("iconUrl")) {
         ImageRequest.Builder(this.reactApplicationContext)
           .data(notification.getString("iconUrl"))
-          .target { drawable ->
-            val bm = (drawable as BitmapDrawable).bitmap
+          .target { image ->
+            val bm = image.toBitmap()
             builder.setLargeIcon(bm)
             manager.notify(NOTIFY_TAG, id, builder.build())
           }
           .build()
-          .let { Coil.imageLoader(this.reactApplicationContext).enqueue(it) }
+          .let { SingletonImageLoader.get(this.reactApplicationContext).enqueue(it) }
       }
     }
 

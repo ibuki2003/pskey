@@ -9,7 +9,7 @@ import kotlin.collections.ArrayList
 class MyAppPackage : ReactPackage {
 
   override fun createViewManagers(reactContext: ReactApplicationContext) = listOf(
-    ImagePickerManager(reactContext)
+    ImagePickerManager()
   )
 
   override fun createNativeModules(

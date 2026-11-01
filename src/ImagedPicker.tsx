@@ -1,14 +1,6 @@
 import React from "react";
-import {
-  NativeSyntheticEvent,
-  StyleProp,
-  TextStyle,
-  ViewStyle,
-} from "react-native";
-import { requireNativeComponent } from "react-native";
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const ImagedPickerNative = requireNativeComponent<any>("ImagedPicker");
+import { StyleProp, StyleSheet, TextStyle, ViewStyle } from "react-native";
+import ImagedPickerNative from "./specs/ImagedPickerNativeComponent";
 
 interface ImagedPickerProps {
   items: Array<{ value: string; label: string; imageUrl: string }>;
@@ -20,9 +12,11 @@ interface ImagedPickerProps {
 }
 
 const ImagedPicker: React.FC<ImagedPickerProps> = (props) => {
+  const [minHeight, setMinHeight] = React.useState(0);
+  const style = StyleSheet.flatten(props.style);
   const selectedIdx = React.useMemo(() => {
     return props.items.findIndex((item) => item.value === props.selectedValue);
-  }, [props.selectedValue]);
+  }, [props.items, props.selectedValue]);
 
   return (
     <ImagedPickerNative
@@ -31,11 +25,15 @@ const ImagedPicker: React.FC<ImagedPickerProps> = (props) => {
         imageUrl: item.imageUrl,
       }))}
       selected={selectedIdx}
-      onChange={(event: NativeSyntheticEvent<{ position: number }>) => {
+      color={style?.color}
+      popupBackgroundColor={style?.backgroundColor}
+      onChange={(event) => {
         const idx = event.nativeEvent.position;
-        props.onChange(props.items[idx].value);
+        const item = props.items[idx];
+        if (item) props.onChange(item.value);
       }}
-      style={props.style}
+      onMeasuredHeight={(event) => setMinHeight(event.nativeEvent.height)}
+      style={[props.style, { minHeight }]}
     />
   );
 };

@@ -1,18 +1,22 @@
 package dev.fuwa.pskey
 
 import android.app.Application
-import coil.ImageLoader
-import coil.ImageLoaderFactory
-import coil.decode.SvgDecoder
-import coil.disk.DiskCache
-import coil.memory.MemoryCache
+import android.content.Context
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.svg.SvgDecoder
+import coil3.disk.DiskCache
+import coil3.memory.MemoryCache
+import coil3.network.cachecontrol.CacheControlCacheStrategy
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import okio.Path.Companion.toOkioPath
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
 import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
 
-class MainApplication : Application(), ReactApplication, ImageLoaderFactory {
+class MainApplication : Application(), ReactApplication, SingletonImageLoader.Factory {
   override val reactHost: ReactHost by lazy {
     getDefaultReactHost(
       context = applicationContext,
@@ -27,21 +31,24 @@ class MainApplication : Application(), ReactApplication, ImageLoaderFactory {
     loadReactNative(this)
   }
 
-  override fun newImageLoader(): ImageLoader {
-    return ImageLoader.Builder(this)
+  override fun newImageLoader(context: Context): ImageLoader {
+    return ImageLoader.Builder(context)
       .memoryCache {
-        MemoryCache.Builder(this)
-          .maxSizePercent(0.25)
+        MemoryCache.Builder()
+          .maxSizePercent(context, 0.25)
           .build()
       }
       .diskCache {
         DiskCache.Builder()
-          .directory(this.cacheDir.resolve("image_cache"))
+          .directory(this.cacheDir.resolve("image_cache").toOkioPath())
           .maxSizePercent(0.1)
           .build()
       }
       .components {
         add(SvgDecoder.Factory())
+        add(OkHttpNetworkFetcherFactory(
+          cacheStrategy = { CacheControlCacheStrategy() }
+        ))
       }
       .build()
   }

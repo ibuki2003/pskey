@@ -68,6 +68,14 @@
     "node": "^22.13.0 || ^24.3.0 || >=26.0.0"
   },
   "private": true,
+  "codegenConfig": {
+    "name": "PskeyComponents",
+    "type": "components",
+    "jsSrcsDir": "src/specs",
+    "android": {
+      "javaPackageName": "dev.fuwa.pskey"
+    }
+  },
   "lint-staged": {
     "*": "prettier --ignore-unknown --check"
   }
