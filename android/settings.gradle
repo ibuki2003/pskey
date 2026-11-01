@@ -6,7 +6,10 @@ pluginManagement {
     gradlePluginPortal()
   }
 }
-plugins { id("com.facebook.react.settings") }
+plugins {
+  id("com.facebook.react.settings")
+  id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
 extensions.configure(com.facebook.react.ReactSettingsExtension){ ex -> ex.autolinkLibrariesFromCommand() }
 rootProject.name = 'dev.fuwa.pskey'
 include ':app'
