@@ -21,7 +21,7 @@ import Web, { WVRequester } from "@/components/web";
 import { useTranslation } from "@/i18n";
 import messageHandler, { unregisterRegistration } from "@/notifications";
 import * as ServerConfig from "@/serverConfig";
-import { MKTheme, ThemeProvider } from "@/theme";
+import { MKTheme, ThemeProvider, opaqueBackground } from "@/theme";
 import { normalizeServerURL } from "@/utils";
 import { usePushKeys } from "@/webPushCrypto";
 import lightOrDarkColor from "@check-light-or-dark/color";
@@ -68,10 +68,17 @@ function AppContent(props: {
 
   const [configModal, setConfigModal] = React.useState<string | null>(null);
 
-  const [theme, setTheme] = React.useState<MKTheme>({
+  const [sourceTheme, setTheme] = React.useState<MKTheme>({
     background: "#fff",
     foreground: "#000",
   });
+  const theme = React.useMemo(
+    () => ({
+      ...sourceTheme,
+      background: opaqueBackground(sourceTheme.background),
+    }),
+    [sourceTheme]
+  );
 
   const isLight = lightOrDarkColor(theme.background) === "light";
 
