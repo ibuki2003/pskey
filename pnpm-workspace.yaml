@@ -1,0 +1,12 @@
+nodeLinker: hoisted
+
+patchedDependencies:
+  react-native-webview@13.15.0: patches/react-native-webview@13.15.0.patch
+
+allowBuilds:
+  "@firebase/util": true
+  core-js: true
+  protobufjs: true
+  react-native-storage: true
+  sharp: true
+  unrs-resolver: true
