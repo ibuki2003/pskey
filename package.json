@@ -6,6 +6,7 @@
     "android": "react-native run-android",
     "ios": "react-native run-ios",
     "lint": "eslint .",
+    "prepare": "husky",
     "start": "react-native start",
     "test": "jest"
   },
@@ -55,7 +56,9 @@
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^5.2.0",
+    "husky": "^9.1.7",
     "jest": "^30.0.5",
+    "lint-staged": "^17.6.0",
     "metro-react-native-babel-preset": "^0.77.0",
     "prettier": "^3.6.2",
     "react-test-renderer": "19.1.0",
@@ -64,5 +67,8 @@
   "engines": {
     "node": ">=18"
   },
-  "private": true
+  "private": true,
+  "lint-staged": {
+    "*": "prettier --ignore-unknown --check"
+  }
 }
