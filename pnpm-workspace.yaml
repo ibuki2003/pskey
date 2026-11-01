@@ -1,9 +1,10 @@
 nodeLinker: hoisted
 
 patchedDependencies:
-  react-native-webview@13.15.0: patches/react-native-webview@13.15.0.patch
+  react-native-webview@14.0.1: patches/react-native-webview@14.0.1.patch
 
 allowBuilds:
+  "@parcel/watcher": true
   "@firebase/util": true
   core-js: true
   protobufjs: true

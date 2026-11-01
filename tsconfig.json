@@ -9,11 +9,10 @@
     "jsx": "react-native",
     "strict": true,
     "rootDir": ".",
-    "baseUrl": "./src",
     "lib": ["es2021"],
     "target": "esnext",
     "paths": {
-      "@/*": ["*"]
+      "@/*": ["./src/*"]
     }
   }
 }

@@ -85,7 +85,7 @@ function AppContent(props: {
     return [{ color: theme.foreground }, { backgroundColor: theme.background }];
   }, [theme]);
 
-  const webRef = React.useRef<WebView>(null);
+  const webRef = React.useRef<WebView<object>>(null);
   const requesterRef = React.useRef<WVRequester | null>(null);
 
   const servers = ServerConfig.useServers(() => {

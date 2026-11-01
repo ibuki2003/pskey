@@ -10,34 +10,22 @@ import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
 import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
-import com.facebook.react.ReactNativeHost
-import com.facebook.react.ReactPackage
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
-import com.facebook.react.defaults.DefaultReactNativeHost
 
 class MainApplication : Application(), ReactApplication, ImageLoaderFactory {
-  override val reactNativeHost: ReactNativeHost = object : DefaultReactNativeHost(this) {
-    override fun getUseDeveloperSupport(): Boolean {
-      return BuildConfig.DEBUG
-    }
-
-    override fun getPackages(): List<ReactPackage> = PackageList(this).packages.apply {
-      add(MyAppPackage())
-    }
-
-    override fun getJSMainModuleName(): String = "index"
-
-    override val isNewArchEnabled: Boolean = BuildConfig.IS_NEW_ARCHITECTURE_ENABLED
-    override val isHermesEnabled: Boolean = BuildConfig.IS_HERMES_ENABLED
+  override val reactHost: ReactHost by lazy {
+    getDefaultReactHost(
+      context = applicationContext,
+      packageList = PackageList(this).packages.apply {
+        add(MyAppPackage())
+      },
+    )
   }
 
   override fun onCreate() {
     super.onCreate()
     loadReactNative(this)
   }
-
-  override val reactHost: ReactHost
-    get() = getDefaultReactHost(applicationContext, reactNativeHost)
 
   override fun newImageLoader(): ImageLoader {
     return ImageLoader.Builder(this)

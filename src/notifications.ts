@@ -3,8 +3,8 @@ import { composeNotification } from "./misskeyNotifications";
 import i18n from "@/i18n";
 import { makeNotification } from "@/nativeNotifications";
 import { decryptMessage, loadPushKeys } from "@/webPushCrypto";
-import messaging, {
-  FirebaseMessagingTypes,
+import {
+  RemoteMessage,
   getMessaging,
   getToken,
 } from "@react-native-firebase/messaging";
@@ -120,7 +120,7 @@ export async function registerServiceWorker(domain: string) {
 
 // remove only one registration from misskey server
 export async function unregisterServiceWorker(domain: string) {
-  const fcmToken = await messaging().getToken();
+  const fcmToken = await getToken(getMessaging());
 
   const reg_id: string = await fetch(SERVICE_SERVER_URL + "/register", {
     method: "POST",
@@ -144,7 +144,7 @@ export async function unregisterServiceWorker(domain: string) {
 
 // remove registration from fwd server; it will remove all registrations of the "server"
 export async function unregisterRegistration(domain: string) {
-  const fcmToken = await messaging().getToken();
+  const fcmToken = await getToken(getMessaging());
 
   await fetch(SERVICE_SERVER_URL + "/unregister", {
     method: "POST",
@@ -158,9 +158,7 @@ export async function unregisterRegistration(domain: string) {
   });
 }
 
-export default async function messageHandler(
-  message: FirebaseMessagingTypes.RemoteMessage
-) {
+export default async function messageHandler(message: RemoteMessage) {
   const data = message.data;
   if (!data) {
     console.log("No data found");

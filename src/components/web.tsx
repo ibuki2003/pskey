@@ -15,8 +15,8 @@ interface Props {
   userScripts?: ScriptsList;
   innerKey?: string;
 
-  innerProps?: React.ComponentProps<typeof WebView>;
-  innerRef?: React.RefObject<WebView | null>;
+  innerProps?: React.ComponentProps<typeof WebView<object>>;
+  innerRef?: React.RefObject<WebView<object> | null>;
 
   requesterRef?: React.MutableRefObject<WVRequester | null>;
 }
@@ -222,7 +222,7 @@ const Web: React.FC<Props> = ({
 
   return (
     <>
-      <WebView
+      <WebView<object>
         {...innerProps}
         ref={innerRef}
         source={{ uri }}

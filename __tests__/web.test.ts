@@ -45,7 +45,10 @@ jest.mock("react-native-webview", () => {
 });
 
 beforeEach(() => {
-  jest.mocked(Share.share).mockResolvedValue({ action: "sharedAction" });
+  jest.mocked(Share.share).mockResolvedValue({
+    action: "sharedAction",
+    activityType: undefined,
+  });
 });
 afterEach(() => {
   jest.clearAllMocks();
@@ -54,11 +57,11 @@ afterEach(() => {
 async function mount(userScripts?: ScriptsList) {
   const injectJavaScript = jest.fn<(script: string) => void>();
   const goBack = jest.fn();
-  const innerRef: React.RefObject<WebView> = {
+  const innerRef: React.RefObject<WebView<object>> = {
     current: {
       injectJavaScript,
       goBack,
-    } as unknown as WebView,
+    } as unknown as WebView<object>,
   };
   const requesterRef: React.MutableRefObject<WVRequester | null> = {
     current: null,
@@ -75,7 +78,7 @@ async function mount(userScripts?: ScriptsList) {
   );
   const props = () =>
     renderer.root.findByType(WebView).props as React.ComponentProps<
-      typeof WebView
+      typeof WebView<object>
     >;
   return {
     renderer,
@@ -339,9 +342,12 @@ describe("injected page scripts", () => {
       "hardwareBackPress",
       expect.any(Function)
     );
-    expect(jest.mocked(BackHandler.addEventListener).mock.calls[0][1]()).toBe(
-      true
-    );
+    expect(
+      jest.mocked(BackHandler.addEventListener).mock.calls[0][1]({
+        type: "hardwareBackPress",
+        timeStamp: 0,
+      })
+    ).toBe(true);
     expect(web.goBack).toHaveBeenCalledTimes(1);
     await act(async () => web.renderer.unmount());
     expect(subscription.remove).toHaveBeenCalledTimes(1);

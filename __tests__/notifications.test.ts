@@ -16,7 +16,7 @@ import messageHandler, {
   unregisterServiceWorker,
 } from "../src/notifications";
 import { decryptMessage, loadPushKeys } from "../src/webPushCrypto";
-import { FirebaseMessagingTypes } from "@react-native-firebase/messaging";
+import { RemoteMessage } from "@react-native-firebase/messaging";
 import { runInNewContext } from "node:vm";
 
 jest.mock("react-native", () => ({
@@ -59,12 +59,12 @@ const payload = {
   body: { id: "note-1", type: "app", header: "heading", body: "details" },
 };
 const message = (
-  data: FirebaseMessagingTypes.RemoteMessage["data"] = {
+  data: RemoteMessage["data"] = {
     webpush_message: "ciphertext",
     src_domain: domain,
     name: "alice",
   }
-): FirebaseMessagingTypes.RemoteMessage => ({
+): RemoteMessage => ({
   messageId: "message-1",
   sentTime: 123456789,
   fcmOptions: {},
@@ -125,11 +125,7 @@ describe("push message handling", () => {
     );
   });
 
-  it.each<FirebaseMessagingTypes.RemoteMessage["data"]>([
-    undefined,
-    {},
-    { unrelated: "value" },
-  ])(
+  it.each<RemoteMessage["data"]>([undefined, {}, { unrelated: "value" }])(
     "ignores messages without an encrypted push payload: %j",
     async (input) => {
       await messageHandler({ ...message(), data: input });
@@ -146,7 +142,7 @@ describe("push message handling", () => {
     expect(makeNotification).not.toHaveBeenCalled();
   });
 
-  it.each<FirebaseMessagingTypes.RemoteMessage["data"]>([
+  it.each<RemoteMessage["data"]>([
     { webpush_message: { value: "invalid" }, src_domain: domain },
     { webpush_message: "ciphertext", src_domain: { host: domain } },
     { webpush_message: "ciphertext" },

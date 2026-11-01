@@ -1,5 +1,4 @@
 diff --git a/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewWrapper.kt b/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewWrapper.kt
-index 9f9d6f3..8f51e6d 100644
 --- a/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewWrapper.kt
 +++ b/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewWrapper.kt
 @@ -5,6 +5,9 @@ import android.graphics.Color

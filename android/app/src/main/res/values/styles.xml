@@ -6,7 +6,7 @@
         <item name="android:editTextBackground">@drawable/rn_edit_text_material</item>
     </style>
 
-    <style name="BootTheme" parent="Theme.BootSplash.TransparentStatus">
+    <style name="BootTheme" parent="Theme.BootSplash">
         <item name="bootSplashLogo">@drawable/splash_icon</item>
         <item name="bootSplashBackground">#ffffff</item>
         <item name="postBootSplashTheme">@style/AppTheme</item>
