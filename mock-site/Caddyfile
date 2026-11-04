@@ -1,0 +1,38 @@
+pskey-demo.fuwa.dev {
+	root * /srv/pskey-mock/dist
+
+	handle /api/meta {
+		route {
+			method GET
+			rewrite * /mock-api/meta.json
+			header Content-Type application/json
+			header Cache-Control no-store
+			file_server
+		}
+	}
+
+	handle /api/emojis {
+		route {
+			method GET
+			rewrite * /mock-api/emojis.json
+			header Content-Type application/json
+			header Cache-Control no-store
+			file_server
+		}
+	}
+
+	@pushRegistration path /api/sw/register /api/sw/unregister
+	handle @pushRegistration {
+		header Content-Type application/json
+		respond "{}" 200
+	}
+
+	handle /api/* {
+		respond "Unknown mock API" 404
+	}
+
+	handle {
+		try_files {path} /index.html
+		file_server
+	}
+}
