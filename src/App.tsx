@@ -3,7 +3,6 @@ import {
   Alert,
   Linking,
   NativeAppEventEmitter,
-  Platform,
   StatusBar,
   StyleSheet,
   Text,
@@ -15,16 +14,16 @@ import Dialog from "react-native-dialog";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import WebView from "react-native-webview";
 import ImagedPicker from "@/ImagedPicker";
-import { setBackgroundColor } from "@/background";
+import { useActivityActive } from "@/activityScreen";
 import ConfigModal from "@/components/configModal";
 import Web, { WVRequester } from "@/components/web";
 import { useTranslation } from "@/i18n";
 import messageHandler, { unregisterRegistration } from "@/notifications";
 import * as ServerConfig from "@/serverConfig";
-import { MKTheme, ThemeProvider, opaqueBackground } from "@/theme";
+import { ThemeProvider } from "@/theme";
+import { useWebTheme } from "@/useWebTheme";
 import { normalizeServerURL } from "@/utils";
 import { usePushKeys } from "@/webPushCrypto";
-import lightOrDarkColor from "@check-light-or-dark/color";
 import {
   getMessaging,
   getToken,
@@ -93,30 +92,6 @@ function AppContent(props: {
 
   const [configModal, setConfigModal] = React.useState<string | null>(null);
 
-  const [sourceTheme, setTheme] = React.useState<MKTheme>({
-    background: "#fff",
-    foreground: "#000",
-  });
-  const theme = React.useMemo(
-    () => ({
-      ...sourceTheme,
-      background: opaqueBackground(sourceTheme.background),
-    }),
-    [sourceTheme]
-  );
-
-  const isLight = lightOrDarkColor(theme.background) === "light";
-
-  React.useEffect(() => {
-    if (Platform.OS === "android") {
-      // const isLight = lightOrDarkColor(theme.background) === "light";
-      setBackgroundColor(theme.background, isLight);
-    }
-  }, [theme.background]);
-  const [style_fg, style_bg] = React.useMemo(() => {
-    return [{ color: theme.foreground }, { backgroundColor: theme.background }];
-  }, [theme]);
-
   const webRef = React.useRef<WebView<object>>(null);
   const requesterRef = React.useRef<WVRequester | null>(null);
   // WebView の準備状況に関わらず ConfigModal から呼べる安定した参照
@@ -136,16 +111,17 @@ function AppContent(props: {
   });
 
   const selected = servers.selectedServer;
+  const active = useActivityActive("pskey");
+  const { theme, isLight, setTheme } = useWebTheme(
+    selected?.themeCache,
+    active
+  );
+  const style_fg = { color: theme.foreground };
+  const style_bg = { backgroundColor: theme.background };
   const selectedDomain = servers.selected;
   const { openExternal } = servers;
   const configTarget =
     configModal === null ? null : (servers.servers.get(configModal) ?? null);
-
-  React.useEffect(() => {
-    if (selected?.themeCache !== undefined) {
-      setTheme(selected.themeCache);
-    }
-  }, [selected]);
 
   React.useEffect(() => {
     if (!servers.loading) RNBootSplash.hide();
@@ -199,7 +175,9 @@ function AppContent(props: {
 
   return (
     <ThemeProvider value={theme}>
-      <StatusBar barStyle={isLight ? "dark-content" : "light-content"} />
+      {active && (
+        <StatusBar barStyle={isLight ? "dark-content" : "light-content"} />
+      )}
       <SafeAreaView
         style={[
           styles.container,
@@ -249,38 +227,40 @@ function AppContent(props: {
               { value: "_add", label: t("addServer"), imageUrl: "" },
             ]}
           />
-          <ServerAddDialog
-            visible={
-              addServerModalVisible ||
-              (servers.servers.size === 0 && !servers.loading)
-            }
-            cancellable={servers.servers.size > 0}
-            onClose={async (v: string | null) => {
-              if (v === null) {
-                setModalVisible(false);
-                return;
+          {active && (
+            <ServerAddDialog
+              visible={
+                addServerModalVisible ||
+                (servers.servers.size === 0 && !servers.loading)
               }
-              try {
-                v = normalizeServerURL(v);
-              } catch (e: unknown) {
-                console.error(e);
-                Alert.alert(t("invalidURL"), t("serverAddConfirmURL"));
-                return Promise.reject();
-              }
-              await servers
-                .add(v)
-                .then(() => {
+              cancellable={servers.servers.size > 0}
+              onClose={async (v: string | null) => {
+                if (v === null) {
                   setModalVisible(false);
-                })
-                .catch((e) => {
-                  Alert.alert(
-                    t("failedToFetchServer"),
-                    t("serverAddConfirmSupportedServer") + "\n\n" + e.message
-                  );
+                  return;
+                }
+                try {
+                  v = normalizeServerURL(v);
+                } catch (e: unknown) {
+                  console.error(e);
+                  Alert.alert(t("invalidURL"), t("serverAddConfirmURL"));
                   return Promise.reject();
-                });
-            }}
-          />
+                }
+                await servers
+                  .add(v)
+                  .then(() => {
+                    setModalVisible(false);
+                  })
+                  .catch((e) => {
+                    Alert.alert(
+                      t("failedToFetchServer"),
+                      t("serverAddConfirmSupportedServer") + "\n\n" + e.message
+                    );
+                    return Promise.reject();
+                  });
+              }}
+            />
+          )}
 
           <Pressable
             style={[styles.menuButton]}
@@ -338,6 +318,7 @@ function AppContent(props: {
           <Text style={{ flex: 1 }}>No servers</Text>
         ) : (
           <Web
+            active={active}
             uri={`https://${selected.domain}${servers.path}`}
             key={selected.domain}
             innerProps={{

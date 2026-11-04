@@ -54,7 +54,10 @@ afterEach(() => {
   jest.clearAllMocks();
 });
 
-async function mount(userScripts?: ScriptsList) {
+async function mount(
+  userScripts?: ScriptsList,
+  options?: { active?: boolean; onBackAtRoot?: () => void }
+) {
   const injectJavaScript = jest.fn<(script: string) => void>();
   const goBack = jest.fn();
   const innerRef: React.RefObject<WebView<object>> = {
@@ -74,6 +77,7 @@ async function mount(userScripts?: ScriptsList) {
       requesterRef,
       onThemeChange,
       userScripts,
+      ...options,
     })
   );
   const props = () =>
@@ -351,6 +355,30 @@ describe("injected page scripts", () => {
     expect(web.goBack).toHaveBeenCalledTimes(1);
     await act(async () => web.renderer.unmount());
     expect(subscription.remove).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not intercept Back for an inactive activity", async () => {
+    await mount(undefined, { active: false });
+    expect(BackHandler.addEventListener).not.toHaveBeenCalled();
+  });
+
+  it("closes the share screen at the root, but navigates WebView history otherwise", async () => {
+    const close = jest.fn();
+    const web = await mount(undefined, { onBackAtRoot: close });
+    const back = jest.mocked(BackHandler.addEventListener).mock.calls[0][1];
+    const event = { type: "hardwareBackPress" as const, timeStamp: 0 };
+    back(event);
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(web.goBack).not.toHaveBeenCalled();
+
+    web.props().onNavigationStateChange!({
+      canGoBack: true,
+    } as Parameters<
+      NonNullable<ReturnType<typeof web.props>["onNavigationStateChange"]>
+    >[0]);
+    back(event);
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(web.goBack).toHaveBeenCalledTimes(1);
   });
 
   it("signals page readiness only once the splash has become transparent", async () => {

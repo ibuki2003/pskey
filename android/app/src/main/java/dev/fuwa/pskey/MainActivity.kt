@@ -25,6 +25,16 @@ class MainActivity : ReactActivity() {
     super.onCreate(savedInstanceState)
   }
 
+  override fun onResume() {
+    super.onResume()
+    ActivityScreen.notifyActive(application as MainApplication, "pskey")
+  }
+
+  override fun onPause() {
+    ActivityScreen.notifyActive(application as MainApplication, null)
+    super.onPause()
+  }
+
   /**
    * Returns the instance of the [ReactActivityDelegate]. We use [DefaultReactActivityDelegate]
    * which allows you to enable New Architecture with a single boolean flags [fabricEnabled]

@@ -2,6 +2,8 @@ package dev.fuwa.pskey
 
 import android.app.Application
 import android.content.Context
+import android.webkit.WebResourceRequest
+import com.reactnativecommunity.webview.RNCWebViewClient
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.svg.SvgDecoder
@@ -16,7 +18,11 @@ import com.facebook.react.ReactHost
 import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
 
-class MainApplication : Application(), ReactApplication, SingletonImageLoader.Factory {
+class MainApplication : Application(), ReactApplication, SingletonImageLoader.Factory,
+  RNCWebViewClient.RequestInterceptor {
+  override fun interceptWebViewRequest(request: WebResourceRequest) =
+    SharedFiles.intercept(contentResolver, request)
+
   override val reactHost: ReactHost by lazy {
     getDefaultReactHost(
       context = applicationContext,

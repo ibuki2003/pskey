@@ -46,6 +46,15 @@ const ja = {
   clearAllDataAbout:
     "ログイン情報、ユーザー設定など、このサーバーに対して保存されているすべてのデータ(localStorage)を消去します。",
 
+  shareScreen: "共有",
+  shareAttach: "添付する ({{count}}件)",
+  shareAttaching: "添付ファイルを取得中…",
+  shareAttachmentFailed:
+    "添付ファイルを投稿フォームに渡せませんでした。投稿フォームを開いた状態で、もう一度お試しください。",
+  closeShare: "共有を閉じる",
+  shareNoServers:
+    "共有できるサーバーがありません。アプリでサーバーを追加してください。",
+
   loginRequired: "ログインが必要です。",
   errorOccurred: "処理中にエラーが発生しました",
   registrationSuccessful: "設定が完了しました",

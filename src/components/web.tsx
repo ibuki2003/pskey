@@ -10,6 +10,9 @@ export type WVRequester = (f: string) => Promise<string>;
 
 interface Props {
   uri: string;
+  active?: boolean;
+  onBackAtRoot?: () => void;
+  onShareAttachmentDone?: (error?: string) => void;
   onThemeChange: (newTheme: MKTheme) => void;
   onOpenExternalURL?: (url: string) => void;
   userScripts?: ScriptsList;
@@ -93,6 +96,9 @@ interface WebShareAPIParam {
 
 const Web: React.FC<Props> = ({
   uri,
+  active = true,
+  onBackAtRoot,
+  onShareAttachmentDone,
   onThemeChange,
   onOpenExternalURL,
   userScripts,
@@ -106,6 +112,7 @@ const Web: React.FC<Props> = ({
   const { t } = useTranslation();
 
   const [wvKey, refreshWv] = React.useReducer((x) => x + 1, 0);
+  const canGoBack = React.useRef(false);
 
   const [DLTarget, setDLTarget] = React.useState<string | null>(null);
 
@@ -152,6 +159,10 @@ const Web: React.FC<Props> = ({
   }, [innerRef, requesterRef]);
 
   const handleBack = React.useCallback(() => {
+    if (onBackAtRoot && !canGoBack.current) {
+      onBackAtRoot();
+      return true;
+    }
     try {
       const c = innerRef?.current;
       if (c) {
@@ -163,9 +174,10 @@ const Web: React.FC<Props> = ({
     }
     // BackHandler.exitApp();
     return undefined;
-  }, [innerRef?.current]);
+  }, [innerRef, onBackAtRoot]);
 
   React.useEffect(() => {
+    if (!active) return;
     const handler = BackHandler.addEventListener(
       "hardwareBackPress",
       handleBack
@@ -173,7 +185,7 @@ const Web: React.FC<Props> = ({
     return () => {
       handler.remove();
     };
-  }, []);
+  }, [active, handleBack]);
 
   const onMsg = React.useCallback(
     (event: WebViewMessageEvent) => {
@@ -185,6 +197,13 @@ const Web: React.FC<Props> = ({
       // console.log({ type, value });
 
       switch (type) {
+        case "shareAttachmentDone": {
+          const error = value as string | undefined;
+          if (error)
+            console.error("Failed to paste shared attachments:", error);
+          onShareAttachmentDone?.(error);
+          break;
+        }
         case "theme": {
           const [fg, bg] = (value as string).split(";");
           onThemeChange({ foreground: fg, background: bg });
@@ -238,13 +257,17 @@ const Web: React.FC<Props> = ({
           console.log("got unknown message type", type);
       }
     },
-    [onThemeChange, setDLTarget]
+    [onThemeChange, onShareAttachmentDone, setDLTarget]
   );
 
   return (
     <>
       <WebView<object>
         {...innerProps}
+        onNavigationStateChange={(state) => {
+          canGoBack.current = state.canGoBack;
+          innerProps?.onNavigationStateChange?.(state);
+        }}
         ref={innerRef}
         source={{ uri }}
         key={(innerKey ?? uri) + wvKey.toString()}

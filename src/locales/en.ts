@@ -49,6 +49,15 @@ const en: Locale = {
   clearAllDataAbout:
     "Clear all data stored for this server (localStorage), including server information, user accounts. This operation cannot be undone.",
 
+  shareScreen: "Share",
+  shareAttach: "Attach ({{count}})",
+  shareAttaching: "Loading attachments…",
+  shareAttachmentFailed:
+    "Could not pass the attachments to the post form. Open the post form and try again.",
+  closeShare: "Close sharing",
+  shareNoServers:
+    "No servers available for sharing. Please add a server in the app.",
+
   loginRequired: "Login required.",
   errorOccurred: "An error occurred.",
   registrationSuccessful: "Registration successful",

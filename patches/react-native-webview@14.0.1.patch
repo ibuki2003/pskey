@@ -38,3 +38,27 @@ diff --git a/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewWr
    val webView: RNCWebView = getChildAt(0) as RNCWebView
  
    companion object {
+diff --git a/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewClient.java b/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewClient.java
+--- a/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewClient.java
++++ b/android/src/main/java/com/reactnativecommunity/webview/RNCWebViewClient.java
+@@ -35,6 +35,20 @@ import android.webkit.CookieManager;
+ import java.util.concurrent.atomic.AtomicReference;
+ 
+ public class RNCWebViewClient extends WebViewClient {
++    public interface RequestInterceptor {
++        @Nullable WebResourceResponse interceptWebViewRequest(WebResourceRequest request);
++    }
++
++    @Override
++    public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
++        android.content.Context app = view.getContext().getApplicationContext();
++        if (app instanceof RequestInterceptor) {
++            WebResourceResponse response = ((RequestInterceptor) app).interceptWebViewRequest(request);
++            if (response != null) return response;
++        }
++        return super.shouldInterceptRequest(view, request);
++    }
++
+     private static String TAG = "RNCWebViewClient";
+     protected static final int SHOULD_OVERRIDE_URL_LOADING_TIMEOUT = 250;
+ 

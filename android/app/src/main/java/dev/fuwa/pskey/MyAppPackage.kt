@@ -19,6 +19,7 @@ class MyAppPackage : BaseReactPackage() {
     "BackgroundColor" -> BackgroundColor(reactContext)
     "WebPushCrypto" -> WebPushCrypto(reactContext)
     "NativeNotifications" -> NativeNotifications(reactContext)
+    "ActivityScreen" -> ActivityScreen(reactContext)
     else -> null
   }
 
@@ -27,6 +28,7 @@ class MyAppPackage : BaseReactPackage() {
       "BackgroundColor" to BackgroundColor::class.java,
       "WebPushCrypto" to WebPushCrypto::class.java,
       "NativeNotifications" to NativeNotifications::class.java,
+      "ActivityScreen" to ActivityScreen::class.java,
     ).mapValues { (name, moduleClass) ->
       ReactModuleInfo(
         name = name,

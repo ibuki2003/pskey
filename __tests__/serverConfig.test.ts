@@ -254,6 +254,30 @@ describe("server selection and persistence", () => {
     );
   });
 
+  it("can switch servers without changing persisted recency", async () => {
+    jest
+      .mocked(storage.getAllDataForKey)
+      .mockResolvedValue([server(first, 100), server(second, 200)]);
+    const hook = await renderHook(() =>
+      useServers(null, { updateLastUsedAt: false })
+    );
+    jest.mocked(storage.save).mockClear();
+    await act(async () => {
+      hook.current.select(first);
+      hook.current.setThemeCache(first, {
+        foreground: "#fff",
+        background: "#000",
+      });
+    });
+    await act(async () => void hook.current.select(second));
+    expect(hook.current.selected).toBe(second);
+    expect(hook.current.servers.get(first)?.lastUsedAt).toBe(100);
+    expect(hook.current.servers.get(second)?.lastUsedAt).toBe(200);
+    for (const [saved] of jest.mocked(storage.save).mock.calls) {
+      expect(saved.data.lastUsedAt).toBe(saved.id === first ? 100 : 200);
+    }
+  });
+
   it("retains user settings when refreshing server metadata", async () => {
     const scripts = [{ content: "custom();", enabled: false }];
     const themeCache = { foreground: "#fff", background: "#000" };

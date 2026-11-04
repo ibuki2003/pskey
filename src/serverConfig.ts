@@ -201,7 +201,10 @@ function reduce(state: ServersState, action: ServersAction): ServersState {
   }
 }
 
-export function useServers(initialUrl: string | null | (() => string | null)) {
+export function useServers(
+  initialUrl: string | null | (() => string | null),
+  { updateLastUsedAt = true }: { updateLastUsedAt?: boolean } = {}
+) {
   const [state, dispatch] = React.useReducer(reduce, {
     servers: new Map<string, ServerConfig>(),
     selected: null,
@@ -328,12 +331,15 @@ export function useServers(initialUrl: string | null | (() => string | null)) {
       const current = stateRef.current.servers.get(domain);
       if (!current) return false;
       flushThemes();
-      const server: ServerConfig = { ...current, lastUsedAt: Date.now() };
+      const server = updateLastUsedAt
+        ? { ...current, lastUsedAt: Date.now() }
+        : current;
       dispatch({ type: "selected", server, path });
-      enqueue(`save server ${domain}`, () => saveServer(domain, server));
+      if (updateLastUsedAt)
+        enqueue(`save server ${domain}`, () => saveServer(domain, server));
       return true;
     },
-    [enqueue, flushThemes]
+    [enqueue, flushThemes, updateLastUsedAt]
   );
 
   // 選択中のサーバーを選び直しても何も起きない。
