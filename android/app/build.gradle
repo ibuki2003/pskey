@@ -114,6 +114,11 @@ android {
       signingConfig = signingConfigs.debug
       applicationIdSuffix = ".debug"
     }
+    standalone {
+      initWith debug
+      debuggable = false
+      matchingFallbacks = ["release"]
+    }
     release {
       // Caution! In production, you need to generate your own keystore file.
       // see https://reactnative.dev/docs/signed-apk-android.
@@ -139,8 +144,6 @@ dependencies {
   implementation("com.facebook.react:react-android")
 
   // implementation fileTree(dir: "libs", include: ["*.jar"])
-
-  implementation("androidx.core:core-splashscreen:1.2.0")
 
   implementation 'androidx.lifecycle:lifecycle-process:2.11.0'
   implementation "io.coil-kt.coil3:coil:3.6.3"

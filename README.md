@@ -24,6 +24,13 @@ npx react-native build-android --mode=release
 mv android/app/build/outputs/bundle/release/app-release.aab a/artifacts/pskey-v1.8.5.aab
 ```
 
+Standalone (no React Native dev server required)
+
+```sh
+cd android && ./gradlew :app:assembleStandalone
+# APK: android/app/build/outputs/apk/standalone/app-standalone.apk
+```
+
 ## LICENSE
 
 This project is licensed under the MIT License.
