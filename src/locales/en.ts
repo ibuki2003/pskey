@@ -50,7 +50,7 @@ const en: Locale = {
     "Clear all data stored for this server (localStorage), including server information, user accounts. This operation cannot be undone.",
 
   loginRequired: "Login required.",
-  errorOccured: "An error occured.",
+  errorOccurred: "An error occurred.",
   registrationSuccessful: "Registration successful",
   unregistrationSuccessful: "Unregistration successful",
 

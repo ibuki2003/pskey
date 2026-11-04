@@ -18,7 +18,7 @@ interface Props {
   innerProps?: React.ComponentProps<typeof WebView<object>>;
   innerRef?: React.RefObject<WebView<object> | null>;
 
-  requesterRef?: React.MutableRefObject<WVRequester | null>;
+  requesterRef?: React.RefObject<WVRequester | null>;
 }
 
 // just a simple minifier
@@ -80,6 +80,9 @@ const BASE_SCRIPT = minifyScript(`
 
 `);
 
+// WebView が再生成されると応答が来ないため、要求は必ず打ち切る
+const REQUEST_TIMEOUT_MS = 10_000;
+
 interface WebShareAPIParam {
   // ref https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share
   url?: string;
@@ -116,9 +119,27 @@ const Web: React.FC<Props> = ({
     if (!requesterRef) return;
     requesterRef.current = (f: string) => {
       return new Promise((res, rej) => {
+        if (!innerRef?.current) {
+          rej(new Error("WebView is not ready"));
+          return;
+        }
         const key = Math.random().toString(36).slice(2);
-        pendingRequests.current[key] = { res, rej };
-        innerRef?.current?.injectJavaScript(`
+        // WebView が再生成されると応答が来ないため、必ず打ち切る
+        const timer = setTimeout(() => {
+          delete pendingRequests.current[key];
+          rej(new Error("WebView request timed out"));
+        }, REQUEST_TIMEOUT_MS);
+        pendingRequests.current[key] = {
+          res: (val) => {
+            clearTimeout(timer);
+            res(val);
+          },
+          rej: (val) => {
+            clearTimeout(timer);
+            rej(val);
+          },
+        };
+        innerRef.current.injectJavaScript(`
           try {
             const v = eval(${JSON.stringify(f)});
             window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'response', key: '${key}', value: v }));
@@ -128,7 +149,7 @@ const Web: React.FC<Props> = ({
         `);
       });
     };
-  }, [innerRef?.current, requesterRef?.current]);
+  }, [innerRef, requesterRef]);
 
   const handleBack = React.useCallback(() => {
     try {

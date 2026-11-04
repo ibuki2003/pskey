@@ -128,11 +128,12 @@ export function useServers(initialUrl: string | null | (() => string | null)) {
       s.forEach((server) => servers.set(server.domain, server));
 
       const u = typeof initialUrl === "function" ? initialUrl() : initialUrl;
-      if (u) {
+      try {
+        if (!u) throw new Error("no initial url");
         const url = new URL(u);
         setSelectedServer(url.hostname);
         setPath(url.pathname);
-      } else {
+      } catch {
         setSelectedServer(lastServerId());
         setPath("/");
       }
@@ -146,7 +147,7 @@ export function useServers(initialUrl: string | null | (() => string | null)) {
     async (domain: string) => {
       const server = fixServerConfig(await fetchServerInfo(domain));
       servers.set(domain, server);
-      saveServer(domain, server);
+      await saveServer(domain, server);
       setSelectedServer(domain);
       setPath("/");
     },
@@ -168,7 +169,7 @@ export function useServers(initialUrl: string | null | (() => string | null)) {
       if (!servers.has(domain)) return;
       const n = { ...servers.get(domain)!, ...config };
       servers.set(domain, n);
-      saveServer(domain, n);
+      await saveServer(domain, n);
     },
     [setSelectedServer]
   );
@@ -177,6 +178,7 @@ export function useServers(initialUrl: string | null | (() => string | null)) {
     (domain: string) => {
       if (!servers.has(domain)) return false;
       setSelectedServer(domain);
+      setPath("/");
       update(domain, { ...servers.get(domain)!, lastUsedAt: Date.now() });
       return true;
     },
@@ -185,7 +187,12 @@ export function useServers(initialUrl: string | null | (() => string | null)) {
 
   // return false if hostname is not in servers or selected (for external links)
   const openExternal = (url: string) => {
-    const u = new URL(url);
+    let u: URL;
+    try {
+      u = new URL(url);
+    } catch {
+      return false;
+    }
     if (servers.has(u.hostname) && selected !== u.hostname) {
       select(u.hostname);
       setPath(u.pathname);

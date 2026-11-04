@@ -36,6 +36,22 @@ interface IntentArgs {
   extras: IntentExtras;
 }
 
+// WebView から渡されたリンクを外部ブラウザで開く。
+// スキームが判別できる URL は http(s) のみ許可し、javascript: や
+// intent: などが外部アプリの起動に使われることを防ぐ。
+function openInExternalBrowser(url: string) {
+  let scheme: string | null = null;
+  try {
+    scheme = new URL(url).protocol;
+  } catch {
+    // パースできない文字列はスキームを判定できないため、そのまま渡す
+  }
+
+  if (scheme !== null && scheme !== "http:" && scheme !== "https:") return;
+
+  Linking.openURL(url).catch((e) => console.error(e));
+}
+
 const getIntentURL = (e: IntentExtras) => {
   if (!("type" in e)) return;
   const t = e.type;
@@ -94,6 +110,14 @@ function AppContent(props: {
 
   const webRef = React.useRef<WebView<object>>(null);
   const requesterRef = React.useRef<WVRequester | null>(null);
+  // WebView の準備状況に関わらず ConfigModal から呼べる安定した参照
+  const request = React.useCallback<WVRequester>((script) => {
+    const requester = requesterRef.current;
+    if (!requester) {
+      return Promise.reject(new Error("WebView is not ready"));
+    }
+    return requester(script);
+  }, []);
 
   const servers = ServerConfig.useServers(() => {
     if (props.initial_extras) {
@@ -253,7 +277,7 @@ function AppContent(props: {
         </View>
         {configModal && (
           <ConfigModal
-            open={configModal !== null}
+            open
             oldConfig={servers.servers.get(configModal)!}
             onClose={(v) => {
               if (v === false) {
@@ -285,7 +309,7 @@ function AppContent(props: {
                 setConfigModal(null);
               }
             }}
-            requester={requesterRef.current}
+            requester={request}
           />
         )}
         {servers.selected === null ? (
@@ -314,9 +338,7 @@ function AppContent(props: {
               servers.servers.get(servers.selected)?.userScripts ?? []
             }
             onOpenExternalURL={(url) => {
-              if (!servers.openExternal(url)) {
-                Linking.openURL(url);
-              }
+              if (!servers.openExternal(url)) openInExternalBrowser(url);
             }}
             innerRef={webRef}
             requesterRef={requesterRef}

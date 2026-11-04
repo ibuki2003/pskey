@@ -84,7 +84,7 @@ const ConfigModal: React.FC<Props> = (props) => {
         .then((s) => {
           setStylesheets(parseScripts(s));
         })
-        .catch((e) => Alert.alert(t("errorOccured"), e.message));
+        .catch((e) => Alert.alert(t("errorOccurred"), e.message));
     }
   }, [props.open]);
 
@@ -179,7 +179,7 @@ const ConfigModal: React.FC<Props> = (props) => {
             onPress={() => {
               registerServiceWorker(props.oldConfig.domain)
                 .then((s) => props.requester?.(s))
-                .catch((e) => Alert.alert(t("errorOccured"), e.message));
+                .catch((e) => Alert.alert(t("errorOccurred"), e.message));
             }}
           >
             <Text style={styles.textStyle}>{t("pushNotificationsEnable")}</Text>
@@ -193,7 +193,7 @@ const ConfigModal: React.FC<Props> = (props) => {
             onPress={() => {
               unregisterServiceWorker(props.oldConfig.domain)
                 .then((s) => props.requester?.(s))
-                .catch((e) => Alert.alert(t("errorOccured"), e.message));
+                .catch((e) => Alert.alert(t("errorOccurred"), e.message));
             }}
           >
             <Text style={styles.textStyle}>
@@ -209,7 +209,7 @@ const ConfigModal: React.FC<Props> = (props) => {
             onPress={() => {
               unregisterRegistration(props.oldConfig.domain)
                 .then(() => Alert.alert(t("registrationSuccessful")))
-                .catch((e) => Alert.alert(t("errorOccured"), e.message));
+                .catch((e) => Alert.alert(t("errorOccurred"), e.message));
             }}
           >
             <Text style={styles.textStyle}>{t("pushNotificationsDelete")}</Text>
@@ -224,7 +224,7 @@ const ConfigModal: React.FC<Props> = (props) => {
         onPress={() =>
           props
             .requester?.(EMOJI_REFRESH_SCRIPT)
-            .catch((e) => Alert.alert(t("errorOccured"), e.message))
+            .catch((e) => Alert.alert(t("errorOccurred"), e.message))
         }
       >
         <Text style={styles.textStyle}>{t("refreshEmojis")}</Text>
@@ -237,7 +237,7 @@ const ConfigModal: React.FC<Props> = (props) => {
         onPress={() =>
           props
             .requester?.(CLEAN_ALL_SCRIPT)
-            .catch((e) => Alert.alert(t("errorOccured"), JSON.stringify(e)))
+            .catch((e) => Alert.alert(t("errorOccurred"), JSON.stringify(e)))
         }
       >
         <Text style={styles.textStyle}>{t("clearAllData")}</Text>
@@ -273,7 +273,7 @@ const ConfigModal: React.FC<Props> = (props) => {
             )
             .then(() => props.onClose(false))
             .catch(() => Linking.openURL("https://misskey.io/@fuwa2003"))
-            .catch((e) => Alert.alert(t("errorOccured"), e.message));
+            .catch((e) => Alert.alert(t("errorOccurred"), e.message));
         }}
       >
         <Text style={[style_fg, styles.noteText, styles.linkText]}>

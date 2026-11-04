@@ -47,7 +47,7 @@ const ja = {
     "ログイン情報、ユーザー設定など、このサーバーに対して保存されているすべてのデータ(localStorage)を消去します。",
 
   loginRequired: "ログインが必要です。",
-  errorOccured: "処理中にエラーが発生しました",
+  errorOccurred: "処理中にエラーが発生しました",
   registrationSuccessful: "設定が完了しました",
   unregistrationSuccessful: "設定を解除しました",
 

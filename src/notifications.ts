@@ -17,11 +17,11 @@ const embedTemplate = (content: string) => `
   try {
     const account = JSON.parse(localStorage.getItem('account'));
     if (!account) {
-      throw new Error('${i18n.t("loginRequired")}');
+      throw new Error(${JSON.stringify(i18n.t("loginRequired"))});
     }
 ${content}
   } catch (e) {
-    alert('${i18n.t("errorOccured")}\\n' + e);
+    alert(${JSON.stringify(i18n.t("errorOccurred") + "\n")} + e);
   }
 })();
 `;
@@ -46,7 +46,7 @@ const res = await fetch('/api/sw/register', {
   }),
 });
 console.log(res);
-alert('${i18n.t("registrationSuccessful")}');
+alert(${JSON.stringify(i18n.t("registrationSuccessful"))});
 `);
 
 const unregisterScriptTemplate = (endpoint: string) =>
@@ -60,7 +60,7 @@ await Promise.all([
   headers: { 'Content-Type': 'application/json', },
   body: JSON.stringify({ i: account['token'], endpoint: e, }),
 })));
-alert('${i18n.t("unregistrationSuccessful")}');
+alert(${JSON.stringify(i18n.t("unregistrationSuccessful"))});
 `);
 
 export async function registerServiceWorker(domain: string) {
