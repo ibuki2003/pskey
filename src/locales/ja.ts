@@ -3,6 +3,8 @@ const ja = {
   addingServer: "新しいサーバーを追加する",
   areYouSure: "本当によろしいですか？",
   cancel: "キャンセル",
+  close: "閉じる",
+  reload: "再読み込み",
   serverAddConfirmURL: "サーバーのURLを確認してください。",
   serverAddConfirmSupportedServer:
     "URLが正しいか、Misskeyサーバーであるか確認してください。",

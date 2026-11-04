@@ -13,7 +13,7 @@ import {
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { TabBar, TabView } from "react-native-tab-view";
 import ScriptsEditor from "./scriptsEditor";
-import { WVRequester, minifyScript } from "./web";
+import { WVRequester, WebViewRequestTimeoutError, minifyScript } from "./web";
 import { useTranslation } from "@/i18n";
 import {
   registerServiceWorker,
@@ -71,6 +71,14 @@ const ConfigModal: React.FC<Props> = (props) => {
   const [stylesheets, setStylesheets] = React.useState<ScriptsList | null>(
     null
   );
+  const showError = (error: unknown) => {
+    // Timeout notifications and recovery are owned by Web.
+    if (error instanceof WebViewRequestTimeoutError) return;
+    Alert.alert(
+      t("errorOccurred"),
+      error instanceof Error ? error.message : String(error)
+    );
+  };
 
   React.useEffect(() => {
     setScripts(props.oldConfig.userScripts);
@@ -84,7 +92,7 @@ const ConfigModal: React.FC<Props> = (props) => {
         .then((s) => {
           setStylesheets(parseScripts(s));
         })
-        .catch((e) => Alert.alert(t("errorOccurred"), e.message));
+        .catch(showError);
     }
   }, [props.open]);
 
@@ -152,7 +160,7 @@ const ConfigModal: React.FC<Props> = (props) => {
       </Pressable>
       <Pressable
         style={[styles.button, styles.buttonSave]}
-        onPress={saveAndClose}
+        onPress={() => saveAndClose().catch(showError)}
       >
         <Text style={styles.textStyle}>{t("saveAndClose")}</Text>
       </Pressable>
@@ -179,7 +187,7 @@ const ConfigModal: React.FC<Props> = (props) => {
             onPress={() => {
               registerServiceWorker(props.oldConfig.domain)
                 .then((s) => props.requester?.(s))
-                .catch((e) => Alert.alert(t("errorOccurred"), e.message));
+                .catch(showError);
             }}
           >
             <Text style={styles.textStyle}>{t("pushNotificationsEnable")}</Text>
@@ -193,7 +201,7 @@ const ConfigModal: React.FC<Props> = (props) => {
             onPress={() => {
               unregisterServiceWorker(props.oldConfig.domain)
                 .then((s) => props.requester?.(s))
-                .catch((e) => Alert.alert(t("errorOccurred"), e.message));
+                .catch(showError);
             }}
           >
             <Text style={styles.textStyle}>
@@ -209,7 +217,7 @@ const ConfigModal: React.FC<Props> = (props) => {
             onPress={() => {
               unregisterRegistration(props.oldConfig.domain)
                 .then(() => Alert.alert(t("registrationSuccessful")))
-                .catch((e) => Alert.alert(t("errorOccurred"), e.message));
+                .catch(showError);
             }}
           >
             <Text style={styles.textStyle}>{t("pushNotificationsDelete")}</Text>
@@ -221,11 +229,7 @@ const ConfigModal: React.FC<Props> = (props) => {
       <Text style={[style_fg, styles.noteText]}>{t("refreshEmojisAbout")}</Text>
       <Pressable
         style={[styles.button, styles.buttonSave]}
-        onPress={() =>
-          props
-            .requester?.(EMOJI_REFRESH_SCRIPT)
-            .catch((e) => Alert.alert(t("errorOccurred"), e.message))
-        }
+        onPress={() => props.requester?.(EMOJI_REFRESH_SCRIPT).catch(showError)}
       >
         <Text style={styles.textStyle}>{t("refreshEmojis")}</Text>
       </Pressable>
@@ -234,11 +238,7 @@ const ConfigModal: React.FC<Props> = (props) => {
       <Text style={[style_fg, styles.noteText]}>{t("clearAllDataAbout")}</Text>
       <Pressable
         style={[styles.button, styles.buttonSave]}
-        onPress={() =>
-          props
-            .requester?.(CLEAN_ALL_SCRIPT)
-            .catch((e) => Alert.alert(t("errorOccurred"), JSON.stringify(e)))
-        }
+        onPress={() => props.requester?.(CLEAN_ALL_SCRIPT).catch(showError)}
       >
         <Text style={styles.textStyle}>{t("clearAllData")}</Text>
       </Pressable>
@@ -273,7 +273,7 @@ const ConfigModal: React.FC<Props> = (props) => {
             )
             .then(() => props.onClose(false))
             .catch(() => Linking.openURL("https://misskey.io/@fuwa2003"))
-            .catch((e) => Alert.alert(t("errorOccurred"), e.message));
+            .catch(showError);
         }}
       >
         <Text style={[style_fg, styles.noteText, styles.linkText]}>

@@ -1,12 +1,19 @@
 import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { BackHandler, Share } from "react-native";
+import { Alert, BackHandler, Share } from "react-native";
 import Dialog from "react-native-dialog";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
 import { ScriptsList } from "@/scriptsConfig";
 import { MKTheme } from "@/theme";
 
 export type WVRequester = (f: string) => Promise<string>;
+
+export class WebViewRequestTimeoutError extends Error {
+  constructor() {
+    super("WebView request timed out");
+    this.name = "WebViewRequestTimeoutError";
+  }
+}
 
 interface Props {
   uri: string;
@@ -84,7 +91,7 @@ const BASE_SCRIPT = minifyScript(`
 `);
 
 // WebView が再生成されると応答が来ないため、要求は必ず打ち切る
-const REQUEST_TIMEOUT_MS = 10_000;
+const REQUEST_TIMEOUT_MS = 3_000;
 
 interface WebShareAPIParam {
   // ref https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share
@@ -112,6 +119,16 @@ const Web: React.FC<Props> = ({
   const { t } = useTranslation();
 
   const [wvKey, refreshWv] = React.useReducer((x) => x + 1, 0);
+  const requestSession = React.useMemo(
+    () => ({ active: true, timeoutNotified: false }),
+    [uri, innerKey, wvKey]
+  );
+  useEffect(() => {
+    requestSession.active = true;
+    return () => {
+      requestSession.active = false;
+    };
+  }, [requestSession]);
   const canGoBack = React.useRef(false);
 
   const [DLTarget, setDLTarget] = React.useState<string | null>(null);
@@ -134,15 +151,31 @@ const Web: React.FC<Props> = ({
         // WebView が再生成されると応答が来ないため、必ず打ち切る
         const timer = setTimeout(() => {
           delete pendingRequests.current[key];
-          rej(new Error("WebView request timed out"));
+          const error = new WebViewRequestTimeoutError();
+          console.error(error);
+          if (requestSession.active && !requestSession.timeoutNotified) {
+            requestSession.timeoutNotified = true;
+            Alert.alert(t("errorOccurred"), error.message, [
+              { text: t("close"), style: "cancel" },
+              {
+                text: t("reload"),
+                onPress: () => {
+                  if (requestSession.active) refreshWv();
+                },
+              },
+            ]);
+          }
+          rej(error);
         }, REQUEST_TIMEOUT_MS);
         pendingRequests.current[key] = {
           res: (val) => {
             clearTimeout(timer);
+            requestSession.timeoutNotified = false;
             res(val);
           },
           rej: (val) => {
             clearTimeout(timer);
+            requestSession.timeoutNotified = false;
             rej(val);
           },
         };
@@ -156,7 +189,7 @@ const Web: React.FC<Props> = ({
         `);
       });
     };
-  }, [innerRef, requesterRef]);
+  }, [innerRef, requesterRef, requestSession, t]);
 
   const handleBack = React.useCallback(() => {
     if (onBackAtRoot && !canGoBack.current) {

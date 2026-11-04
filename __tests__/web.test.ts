@@ -11,14 +11,18 @@ import {
 import React from "react";
 import { act } from "react-test-renderer";
 import { runInNewContext } from "node:vm";
-import { BackHandler, Share } from "react-native";
+import { Alert, BackHandler, Share } from "react-native";
 import Dialog from "react-native-dialog";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
-import Web, { WVRequester } from "../src/components/web";
+import Web, {
+  WVRequester,
+  WebViewRequestTimeoutError,
+} from "../src/components/web";
 import { ScriptsList } from "../src/scriptsConfig";
 import { render } from "./helpers/render";
 
 jest.mock("react-native", () => ({
+  Alert: { alert: jest.fn<typeof Alert.alert>() },
   BackHandler: {
     addEventListener: jest.fn(() => ({ remove: jest.fn() })),
   },
@@ -102,6 +106,70 @@ async function mount(
 }
 
 describe("WebView request/response protocol", () => {
+  describe("timeout recovery", () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+      jest.spyOn(console, "error").mockImplementation(() => {});
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+      jest.restoreAllMocks();
+    });
+
+    async function timeOut(web: Awaited<ReturnType<typeof mount>>) {
+      const result = web.requesterRef.current!("42");
+      const rejected = expect(result).rejects.toBeInstanceOf(
+        WebViewRequestTimeoutError
+      );
+      await act(async () => jest.advanceTimersByTime(10_000));
+      await rejected;
+    }
+
+    it("rejects and logs every timeout but alerts only once until a reply arrives", async () => {
+      const web = await mount();
+      const first = web.requesterRef.current!("1").catch((e) => e);
+      const second = web.requesterRef.current!("2").catch((e) => e);
+      await act(async () => jest.advanceTimersByTime(10_000));
+      expect(await first).toBeInstanceOf(WebViewRequestTimeoutError);
+      expect(await second).toBeInstanceOf(WebViewRequestTimeoutError);
+      await timeOut(web);
+      expect(console.error).toHaveBeenCalledTimes(3);
+      expect(Alert.alert).toHaveBeenCalledTimes(1);
+
+      const recovered = web.requesterRef.current!("42");
+      const postMessage = jest.fn<(value: string) => void>();
+      const calls = web.injectJavaScript.mock.calls;
+      runInNewContext(calls[calls.length - 1][0], {
+        window: { ReactNativeWebView: { postMessage } },
+      });
+      await web.send(JSON.parse(postMessage.mock.calls[0][0]));
+      await expect(recovered).resolves.toBe("42");
+      await timeOut(web);
+      expect(Alert.alert).toHaveBeenCalledTimes(2);
+    });
+
+    it("recreates the WebView and allows a new notification using the reload button", async () => {
+      const web = await mount();
+      const previous = web.renderer.root.findByType(WebView);
+      await timeOut(web);
+      const reload = jest.mocked(Alert.alert).mock.calls[0][2]![1];
+      await act(async () => reload.onPress!());
+      expect(web.renderer.root.findByType(WebView)).not.toBe(previous);
+      await timeOut(web);
+      expect(Alert.alert).toHaveBeenCalledTimes(2);
+    });
+
+    it("does not show alerts for requests belonging to an unmounted WebView", async () => {
+      const web = await mount();
+      const result = web.requesterRef.current!("42").catch((e) => e);
+      await act(async () => web.renderer.unmount());
+      await act(async () => jest.advanceTimersByTime(10_000));
+      expect(await result).toBeInstanceOf(WebViewRequestTimeoutError);
+      expect(console.error).toHaveBeenCalledTimes(1);
+      expect(Alert.alert).not.toHaveBeenCalled();
+    });
+  });
+
   it.each([
     ['"quotes \\" and newline\\n日本語"', 'quotes " and newline\n日本語'],
     ['({ count: 2, values: ["a", "b"] })', '{"count":2,"values":["a","b"]}'],

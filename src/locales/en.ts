@@ -8,6 +8,8 @@ const en: Locale = {
   serverAddConfirmSupportedServer:
     "Please check that the URL is correct and points to a Misskey server.",
   cancel: "Cancel",
+  close: "Close",
+  reload: "Reload",
   customCSS: "Custom CSS",
   customScripts: "Scripts (JavaScript)",
   delete: "Delete",
