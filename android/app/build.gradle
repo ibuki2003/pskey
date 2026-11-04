@@ -92,6 +92,7 @@ android {
     targetSdk = rootProject.ext.targetSdkVersion
     versionCode = 24
     versionName = "2.0.0"
+    resValue "string", "app_name", "PSkey"
   }
   signingConfigs {
     debug {
@@ -113,6 +114,7 @@ android {
     debug {
       signingConfig = signingConfigs.debug
       applicationIdSuffix = ".debug"
+      resValue "string", "app_name", "PSkey (Debug)"
     }
     standalone {
       initWith debug
