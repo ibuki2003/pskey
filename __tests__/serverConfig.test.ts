@@ -307,6 +307,25 @@ describe("server selection and persistence", () => {
     });
   });
 
+  it("keeps the initial path when the already selected server is selected again", async () => {
+    jest
+      .mocked(storage.getAllDataForKey)
+      .mockResolvedValue([server(first, 100), server(second, 200)]);
+    const initialURL = () => `https://${second}/my/notifications`;
+    const hook = await renderHook(() => useServers(initialURL));
+    expect(hook.current).toMatchObject({
+      selected: second,
+      path: "/my/notifications",
+    });
+    await act(async () => {
+      expect(hook.current.select(second)).toBe(false);
+    });
+    expect(hook.current).toMatchObject({
+      selected: second,
+      path: "/my/notifications",
+    });
+  });
+
   it("removes the selected server, falls back to the most recent remaining server, then clears selection", async () => {
     jest
       .mocked(storage.getAllDataForKey)

@@ -65,6 +65,15 @@ const getIntentURL = (e: IntentExtras) => {
   }
 };
 
+// URL のホスト名を取り出す。パースできない場合は null
+function hostnameOf(url: string): string | null {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return null;
+  }
+}
+
 export default function App(props: {
   initial_extras: IntentExtras;
 }): React.JSX.Element {
@@ -127,6 +136,8 @@ function AppContent(props: {
   });
 
   const selected = servers.selectedServer;
+  const selectedDomain = servers.selected;
+  const { openExternal } = servers;
   const configTarget =
     configModal === null ? null : (servers.servers.get(configModal) ?? null);
 
@@ -160,19 +171,28 @@ function AppContent(props: {
     const listener = NativeAppEventEmitter.addListener(
       "onIntent",
       (e: IntentArgs) => {
-        if (e.extras) {
-          const url = getIntentURL(e.extras);
-          if (url) {
-            webRef.current?.injectJavaScript(`location.href = "${url}"`);
-          }
+        if (!e.extras) return;
+        const url = getIntentURL(e.extras);
+        if (!url) return;
+
+        // 同じサーバーを表示中なら、表示中のページをその場で移動する
+        if (webRef.current && hostnameOf(url) === selectedDomain) {
+          webRef.current.injectJavaScript(
+            `location.href = ${JSON.stringify(url)};`
+          );
+          return;
         }
+
+        // 別サーバーの通知や、まだ WebView が無いときはサーバー選択ごと
+        // 切り替える。未登録のドメインはここで無視される
+        openExternal(url);
       }
     );
 
     return () => {
       listener.remove();
     };
-  }, []);
+  }, [selectedDomain, openExternal]);
 
   // ensure push keys are generated
   usePushKeys();

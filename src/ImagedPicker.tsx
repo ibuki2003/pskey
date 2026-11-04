@@ -31,7 +31,10 @@ const ImagedPicker: React.FC<ImagedPickerProps> = (props) => {
       onChange={(event) => {
         const idx = event.nativeEvent.position;
         const item = props.items[idx];
-        if (item) props.onChange(item.value);
+        // ネイティブ側は props が更新されるたびに選択を同期し直し、
+        // そのときも onChange が発火する。現在値のエコーは無視する。
+        if (!item || item.value === props.selectedValue) return;
+        props.onChange(item.value);
       }}
       onMeasuredHeight={(event) => setMinHeight(event.nativeEvent.height)}
       // Spinner's native background contains the arrow; do not paint over it.

@@ -336,8 +336,14 @@ export function useServers(initialUrl: string | null | (() => string | null)) {
     [enqueue, flushThemes]
   );
 
+  // 選択中のサーバーを選び直しても何も起きない。
+  // 起動直後に初期 URL で決まった path を、ピッカーの再描画に伴う
+  // 選択の同期で失わないようにするため。
   const select = React.useCallback(
-    (domain: string) => selectAt(domain, "/"),
+    (domain: string) => {
+      if (domain === stateRef.current.selected) return false;
+      return selectAt(domain, "/");
+    },
     [selectAt]
   );
 
