@@ -1,0 +1,42 @@
+diff --git a/lib/Modal.js b/lib/Modal.js
+index 586b00ae659a2f229a4ad7b403f460c8d355accd..4df5091f64b859b11f54b08e263b358aa93dd8ce 100644
+--- a/lib/Modal.js
++++ b/lib/Modal.js
+@@ -11,7 +11,7 @@ var __rest = (this && this.__rest) || function (s, e) {
+ };
+ import * as React from "react";
+ import { Component } from "react";
+-import { Animated, Easing, Modal as ReactNativeModal, Platform, StyleSheet, TouchableWithoutFeedback, } from "react-native";
++import { Animated, Easing, KeyboardAvoidingView, Modal as ReactNativeModal, Platform, StyleSheet, TouchableWithoutFeedback, } from "react-native";
+ const MODAL_ANIM_DURATION = 300;
+ const MODAL_BACKDROP_OPACITY = 0.3;
+ const CONTENT_ANIMATION_IN = Platform.select({
+@@ -144,12 +144,16 @@ export class Modal extends Component {
+         return (React.createElement(ReactNativeModal, Object.assign({ transparent: true, animationType: "none" }, otherProps, { visible: visible }),
+             React.createElement(TouchableWithoutFeedback, { onPress: onBackdropPress },
+                 React.createElement(Animated.View, { style: [styles.backdrop, backdropAnimatedStyle] })),
+-            visible && (React.createElement(Animated.View, { style: [styles.content, contentAnimatedStyle, contentStyle], pointerEvents: "box-none", 
++            visible && (React.createElement(KeyboardAvoidingView, {
++                behavior: Platform.OS === "android" ? "height" : undefined,
++                style: styles.keyboardAvoidingView,
++                pointerEvents: "box-none",
++            }, React.createElement(Animated.View, { style: [styles.content, contentAnimatedStyle, contentStyle], pointerEvents: "box-none", 
+                 // Setting "needsOffscreenAlphaCompositing" solves a janky elevation
+                 // animation on android. We should set it only while animation
+                 // to avoid using more memory than needed.
+                 // See: https://github.com/facebook/react-native/issues/23090
+-                needsOffscreenAlphaCompositing: ["in", "out"].includes(currentAnimation) }, children))));
++                needsOffscreenAlphaCompositing: ["in", "out"].includes(currentAnimation) }, children)))));
+     }
+ }
+ Modal.defaultProps = {
+@@ -159,6 +163,9 @@ Modal.defaultProps = {
+     useNativeDriver: false,
+ };
+ const styles = StyleSheet.create({
++    keyboardAvoidingView: {
++        flex: 1,
++    },
+     backdrop: {
+         position: "absolute",
+         top: 0,

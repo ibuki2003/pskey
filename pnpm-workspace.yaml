@@ -1,6 +1,7 @@
 nodeLinker: hoisted
 
 patchedDependencies:
+  react-native-dialog@9.3.0: patches/react-native-dialog@9.3.0.patch
   react-native-webview@14.0.1: patches/react-native-webview@14.0.1.patch
 
 allowBuilds:

@@ -2,7 +2,9 @@ import React from "react";
 import {
   ActivityIndicator,
   FlatList,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   StyleProp,
   StyleSheet,
@@ -14,6 +16,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useTranslation } from "@/i18n";
 import { ScriptsItem, ScriptsList } from "@/scriptsConfig";
 
@@ -104,64 +107,73 @@ const ScriptsEditor: React.FC<Props> = (props) => {
         />
       )}
       <Modal animationType="none" transparent={true} visible={editing !== null}>
-        <View style={styles.centeredView}>
-          <View style={[styles.modalView, props.style_bg]}>
-            <TextInput
-              multiline={true}
-              value={editing?.content ?? ""}
-              onChangeText={(v) =>
-                setEditing((editing) => editing && { ...editing, content: v })
-              }
-              style={[styles.codeEditor, props.style_fg]}
-            />
-            <View style={[styles.rowView]}>
-              <Pressable
-                style={[styles.button]}
-                onPress={() => {
-                  setEditing(null);
-                }}
-              >
-                <Text style={[styles.buttonText]}>{t("cancel")}</Text>
-              </Pressable>
-              <Pressable
-                style={[styles.button, styles.buttonPrimary]}
-                onPress={() => {
-                  if (editing === null) return;
-                  props.updateValue((c) => {
-                    const newContent = c ? [...c] : [];
-                    if (editing.idx < newContent.length) {
-                      newContent[editing.idx] = {
-                        ...newContent[editing.idx],
-                        content: editing.content,
-                      };
-                    } else {
-                      newContent.push({
-                        content: editing.content,
-                        enabled: true,
+        <SafeAreaProvider style={styles.backdrop}>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+            style={styles.keyboardAvoidingView}
+          >
+            <SafeAreaView style={styles.centeredView}>
+              <View style={[styles.modalView, props.style_bg]}>
+                <TextInput
+                  multiline={true}
+                  value={editing?.content ?? ""}
+                  onChangeText={(v) =>
+                    setEditing(
+                      (editing) => editing && { ...editing, content: v }
+                    )
+                  }
+                  style={[styles.codeEditor, props.style_fg]}
+                />
+                <View style={[styles.rowView]}>
+                  <Pressable
+                    style={[styles.button]}
+                    onPress={() => {
+                      setEditing(null);
+                    }}
+                  >
+                    <Text style={[styles.buttonText]}>{t("cancel")}</Text>
+                  </Pressable>
+                  <Pressable
+                    style={[styles.button, styles.buttonPrimary]}
+                    onPress={() => {
+                      if (editing === null) return;
+                      props.updateValue((c) => {
+                        const newContent = c ? [...c] : [];
+                        if (editing.idx < newContent.length) {
+                          newContent[editing.idx] = {
+                            ...newContent[editing.idx],
+                            content: editing.content,
+                          };
+                        } else {
+                          newContent.push({
+                            content: editing.content,
+                            enabled: true,
+                          });
+                        }
+                        return newContent;
                       });
-                    }
-                    return newContent;
-                  });
-                  setEditing(null);
-                }}
-              >
-                <Text style={[styles.buttonText]}>{t("saveAndClose")}</Text>
-              </Pressable>
-              <Pressable
-                style={[styles.button, styles.buttonDanger]}
-                onPress={() => {
-                  if (editing === null) return;
-                  props.updateValue((c) =>
-                    c ? c.filter((_, i) => i != editing.idx) : []
-                  );
-                  setEditing(null);
-                }}
-              >
-                <Text style={[styles.buttonText]}>{t("delete")}</Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
+                      setEditing(null);
+                    }}
+                  >
+                    <Text style={[styles.buttonText]}>{t("saveAndClose")}</Text>
+                  </Pressable>
+                  <Pressable
+                    style={[styles.button, styles.buttonDanger]}
+                    onPress={() => {
+                      if (editing === null) return;
+                      props.updateValue((c) =>
+                        c ? c.filter((_, i) => i != editing.idx) : []
+                      );
+                      setEditing(null);
+                    }}
+                  >
+                    <Text style={[styles.buttonText]}>{t("delete")}</Text>
+                  </Pressable>
+                </View>
+              </View>
+            </SafeAreaView>
+          </KeyboardAvoidingView>
+        </SafeAreaProvider>
       </Modal>
     </View>
   );
@@ -227,12 +239,17 @@ const styles = StyleSheet.create({
   },
 
   // modal
+  backdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.5)",
+  },
+  keyboardAvoidingView: {
+    flex: 1,
+  },
   centeredView: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    paddingTop: 22,
-    backgroundColor: "rgba(0,0,0,0.5)",
   },
   modalView: {
     width: "90%",
