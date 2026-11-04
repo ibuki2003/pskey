@@ -9,6 +9,7 @@ const en: Locale = {
     "Please check that the URL is correct and points to a Misskey server.",
   cancel: "Cancel",
   close: "Close",
+  pressBackAgainToExit: "Press back again to exit",
   reload: "Reload",
   customCSS: "Custom CSS",
   customScripts: "Scripts (JavaScript)",

@@ -4,6 +4,7 @@ const ja = {
   areYouSure: "本当によろしいですか？",
   cancel: "キャンセル",
   close: "閉じる",
+  pressBackAgainToExit: "もう一度戻るキーを押すと終了します",
   reload: "再読み込み",
   serverAddConfirmURL: "サーバーのURLを確認してください。",
   serverAddConfirmSupportedServer:

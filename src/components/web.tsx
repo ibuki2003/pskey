@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, BackHandler, Share } from "react-native";
+import { Alert, BackHandler, Share, ToastAndroid } from "react-native";
 import Dialog from "react-native-dialog";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
 import { ScriptsList } from "@/scriptsConfig";
@@ -130,6 +130,7 @@ const Web: React.FC<Props> = ({
     };
   }, [requestSession]);
   const canGoBack = React.useRef(false);
+  const lastBackAtRoot = React.useRef<number | null>(null);
 
   const [DLTarget, setDLTarget] = React.useState<string | null>(null);
 
@@ -192,10 +193,25 @@ const Web: React.FC<Props> = ({
   }, [innerRef, requesterRef, requestSession, t]);
 
   const handleBack = React.useCallback(() => {
-    if (onBackAtRoot && !canGoBack.current) {
-      onBackAtRoot();
+    if (!canGoBack.current) {
+      if (onBackAtRoot) {
+        onBackAtRoot();
+        return true;
+      }
+      const now = Date.now();
+      if (
+        lastBackAtRoot.current !== null &&
+        now - lastBackAtRoot.current < 2000
+      ) {
+        lastBackAtRoot.current = null;
+        BackHandler.exitApp();
+      } else {
+        lastBackAtRoot.current = now;
+        ToastAndroid.show(t("pressBackAgainToExit"), ToastAndroid.SHORT);
+      }
       return true;
     }
+    lastBackAtRoot.current = null;
     try {
       const c = innerRef?.current;
       if (c) {
@@ -205,11 +221,11 @@ const Web: React.FC<Props> = ({
     } catch (err) {
       console.log(err);
     }
-    // BackHandler.exitApp();
     return undefined;
-  }, [innerRef, onBackAtRoot]);
+  }, [innerRef, onBackAtRoot, t]);
 
   React.useEffect(() => {
+    lastBackAtRoot.current = null;
     if (!active) return;
     const handler = BackHandler.addEventListener(
       "hardwareBackPress",

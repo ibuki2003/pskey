@@ -11,7 +11,7 @@ import {
 import React from "react";
 import { act } from "react-test-renderer";
 import { runInNewContext } from "node:vm";
-import { Alert, BackHandler, Share } from "react-native";
+import { Alert, BackHandler, Share, ToastAndroid } from "react-native";
 import Dialog from "react-native-dialog";
 import { WebView, WebViewMessageEvent } from "react-native-webview";
 import Web, {
@@ -25,7 +25,9 @@ jest.mock("react-native", () => ({
   Alert: { alert: jest.fn<typeof Alert.alert>() },
   BackHandler: {
     addEventListener: jest.fn(() => ({ remove: jest.fn() })),
+    exitApp: jest.fn(),
   },
+  ToastAndroid: { show: jest.fn(), SHORT: 0 },
   Share: { share: jest.fn<() => Promise<{ action: string }>>() },
 }));
 jest.mock("react-i18next", () => ({
@@ -414,6 +416,11 @@ describe("injected page scripts", () => {
       "hardwareBackPress",
       expect.any(Function)
     );
+    web.props().onNavigationStateChange!({
+      canGoBack: true,
+    } as Parameters<
+      NonNullable<ReturnType<typeof web.props>["onNavigationStateChange"]>
+    >[0]);
     expect(
       jest.mocked(BackHandler.addEventListener).mock.calls[0][1]({
         type: "hardwareBackPress",
@@ -428,6 +435,32 @@ describe("injected page scripts", () => {
   it("does not intercept Back for an inactive activity", async () => {
     await mount(undefined, { active: false });
     expect(BackHandler.addEventListener).not.toHaveBeenCalled();
+  });
+
+  it("shows a toast at the root and exits on a second Back within two seconds", async () => {
+    const clock = jest.spyOn(Date, "now");
+    try {
+      const web = await mount();
+      const back = jest.mocked(BackHandler.addEventListener).mock.calls[0][1];
+      const event = { type: "hardwareBackPress" as const, timeStamp: 0 };
+      clock.mockReturnValue(1000);
+      expect(back(event)).toBe(true);
+      expect(ToastAndroid.show).toHaveBeenCalledWith(
+        "pressBackAgainToExit",
+        ToastAndroid.SHORT
+      );
+      expect(BackHandler.exitApp).not.toHaveBeenCalled();
+      clock.mockReturnValue(3000);
+      back(event);
+      expect(ToastAndroid.show).toHaveBeenCalledTimes(2);
+      expect(BackHandler.exitApp).not.toHaveBeenCalled();
+      clock.mockReturnValue(4000);
+      back(event);
+      expect(BackHandler.exitApp).toHaveBeenCalledTimes(1);
+      expect(web.goBack).not.toHaveBeenCalled();
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it("closes the share screen at the root, but navigates WebView history otherwise", async () => {
