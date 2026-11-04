@@ -251,7 +251,7 @@ const ConfigModal: React.FC<Props> = (props) => {
         source={{ uri: "splash_icon" }}
         style={{ width: 100, height: 100 }}
       />
-      <Text style={[style_fg, styles.headingText]}>PSkey v1.9.0</Text>
+      <Text style={[style_fg, styles.headingText]}>PSkey v2.0.0</Text>
       <Text style={[style_fg, styles.noteText]}>{t("aboutPSkey")}</Text>
       <Pressable
         onPress={() => {

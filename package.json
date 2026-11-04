@@ -1,6 +1,6 @@
 {
   "name": "dev.fuwa.pskey",
-  "version": "1.9.0",
+  "version": "2.0.0",
   "packageManager": "pnpm@12.9.0",
   "scripts": {
     "android": "react-native run-android",
