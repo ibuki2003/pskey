@@ -126,13 +126,15 @@ function AppContent(props: {
     return null;
   });
 
+  const selected = servers.selectedServer;
+  const configTarget =
+    configModal === null ? null : (servers.servers.get(configModal) ?? null);
+
   React.useEffect(() => {
-    if (servers.selected === null) return;
-    const server = servers.servers.get(servers.selected)!;
-    if (server.themeCache !== undefined) {
-      setTheme(server.themeCache);
+    if (selected?.themeCache !== undefined) {
+      setTheme(selected.themeCache);
     }
-  }, [servers.selected, servers.servers]);
+  }, [selected]);
 
   React.useEffect(() => {
     if (!servers.loading) RNBootSplash.hide();
@@ -275,10 +277,10 @@ function AppContent(props: {
             </Text>
           </Pressable>
         </View>
-        {configModal && (
+        {configTarget !== null && (
           <ConfigModal
             open
-            oldConfig={servers.servers.get(configModal)!}
+            oldConfig={configTarget}
             onClose={(v) => {
               if (v === false) {
                 setConfigModal(null);
@@ -287,7 +289,7 @@ function AppContent(props: {
               if (v === null) {
                 Alert.alert(
                   t("deletingServer", {
-                    serverName: servers.servers.get(configModal)!.name,
+                    serverName: configTarget.name,
                   }),
                   t("areYouSure"),
                   [
@@ -296,15 +298,15 @@ function AppContent(props: {
                       text: "OK",
                       onPress: () => {
                         setConfigModal(null);
-                        servers.remove(configModal);
-                        unregisterRegistration(configModal);
+                        servers.remove(configTarget.domain);
+                        unregisterRegistration(configTarget.domain);
                       },
                       style: "destructive",
                     },
                   ]
                 );
               } else {
-                servers.update(configModal, v);
+                servers.update(configTarget.domain, v);
                 webRef.current?.reload();
                 setConfigModal(null);
               }
@@ -312,31 +314,20 @@ function AppContent(props: {
             requester={request}
           />
         )}
-        {servers.selected === null ? (
+        {selected === null ? (
           <Text style={{ flex: 1 }}>No servers</Text>
         ) : (
           <Web
-            uri={`https://${servers.selected}${servers.path}`}
-            key={servers.selected}
+            uri={`https://${selected.domain}${servers.path}`}
+            key={selected.domain}
             innerProps={{
               style: styles.webview,
             }}
             onThemeChange={(newTheme) => {
-              const oldConfig = servers.servers.get(servers.selected!)!;
-              if (
-                JSON.stringify(oldConfig.themeCache) !==
-                JSON.stringify(newTheme)
-              ) {
-                servers.update(servers.selected!, {
-                  ...servers.servers.get(servers.selected!)!,
-                  themeCache: newTheme,
-                });
-              }
+              servers.setThemeCache(selected.domain, newTheme);
               setTheme(newTheme);
             }}
-            userScripts={
-              servers.servers.get(servers.selected)?.userScripts ?? []
-            }
+            userScripts={selected.userScripts}
             onOpenExternalURL={(url) => {
               if (!servers.openExternal(url)) openInExternalBrowser(url);
             }}

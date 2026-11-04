@@ -321,3 +321,38 @@ describe("server selection and persistence", () => {
     expect(hook.current.servers.size).toBe(0);
   });
 });
+
+describe("derived selection and deferred theme cache", () => {
+  it("exposes the selected server and follows selection changes", async () => {
+    jest
+      .mocked(storage.getAllDataForKey)
+      .mockResolvedValue([server(first, 100), server(second, 200)]);
+    const hook = await renderHook(() => useServers(null));
+    expect(hook.current.selectedServer).toMatchObject({ domain: second });
+    await act(async () => void hook.current.select(first));
+    expect(hook.current.selectedServer).toMatchObject({ domain: first });
+    await act(async () => hook.current.remove(first));
+    expect(hook.current.selectedServer?.domain).toBe(second);
+    await act(async () => hook.current.remove(second));
+    expect(hook.current.selectedServer).toBeNull();
+  });
+
+  it("keeps theme cache in memory and writes it when the server switches", async () => {
+    jest
+      .mocked(storage.getAllDataForKey)
+      .mockResolvedValue([server(first, 200), server(second, 100)]);
+    const hook = await renderHook(() => useServers(null));
+    jest.mocked(storage.save).mockClear();
+    const theme = { foreground: "#fff", background: "#000" };
+    await act(async () => hook.current.setThemeCache(first, theme));
+    expect(hook.current.servers.get(first)?.themeCache).toEqual(theme);
+    expect(storage.save).not.toHaveBeenCalled();
+    await act(async () => void hook.current.select(second));
+    expect(storage.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: first,
+        data: expect.objectContaining({ themeCache: theme }),
+      })
+    );
+  });
+});
