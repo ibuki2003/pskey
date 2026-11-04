@@ -111,13 +111,14 @@ function render() {
         token: "pskey-demo-token",
       };
       localStorage.setItem("account", JSON.stringify(account));
-      history.replaceState(null, "", "/");
+      if (location.pathname !== "/share") history.replaceState(null, "", "/");
       render();
     };
     return;
   }
 
   const notifications = location.pathname === "/my/notifications";
+  const sharing = location.pathname === "/share";
   const notes = state.notes.filter((note) => filter !== "saved" || note.saved);
   app.innerHTML = `<div class="shell">
     <header class="site-header"><a class="brand" href="/"><img src="/icon.svg" alt="" /><span>Pskey Demo</span></a><button id="theme" class="round" aria-label="Toggle theme">${state.dark ? "☀️" : "🌙"}</button></header>
@@ -125,25 +126,25 @@ function render() {
       <aside class="sidebar">
         <div class="profile"><div class="avatar large">🐣</div><strong>${h(account.name)}</strong><span>@${h(account.username)}</span></div>
         <nav>
-          <button data-nav="home" class="${!notifications && filter === "home" ? "selected" : ""}"><span>Home</span></button>
+          <button data-nav="home" class="${!sharing && !notifications && filter === "home" ? "selected" : ""}"><span>Home</span></button>
           <button data-nav="notifications" class="${notifications ? "selected" : ""}"><span>Notifications</span></button>
-          <button data-nav="saved" class="${!notifications && filter === "saved" ? "selected" : ""}"><span>Saved</span></button>
+          <button data-nav="saved" class="${!sharing && !notifications && filter === "saved" ? "selected" : ""}"><span>Saved</span></button>
         </nav>
         <button id="logout" class="logout">Log out</button>
       </aside>
       <main class="timeline">
-        <header class="timeline-heading"><h1>${notifications ? "Notifications" : filter === "saved" ? "Saved" : "Home"}</h1></header>
+        <header class="timeline-heading"><h1>${sharing ? "Share" : notifications ? "Notifications" : filter === "saved" ? "Saved" : "Home"}</h1></header>
         ${
           notifications
             ? `<section class="empty"><p>No notifications. This mock does not send push notifications.</p></section>`
             : `
         <form id="compose" class="composer">
-          <div class="compose-top"><span class="avatar">🐣</span><label class="sr-only" for="note-text">Note</label><textarea id="note-text" placeholder="What's happening?" maxlength="3000"></textarea></div>
+          <div class="compose-top"><span class="avatar">🐣</span><label class="sr-only" for="note-text">Note</label><textarea id="note-text" data-testid="post-form-text" placeholder="What's happening?" maxlength="3000">${sharing ? h(new URLSearchParams(location.search).get("text") || "") : ""}</textarea></div>
           <div id="reply-target" hidden><span></span><button type="button" id="cancel-reply" aria-label="Cancel reply">×</button></div>
           <div id="attachment" hidden></div>
           <div class="compose-bottom"><label class="attach" title="Attach image">Attach image<input type="file" id="file" accept="image/*" hidden /></label><button class="primary" type="submit">Post</button></div>
         </form>
-        <section aria-label="Notes">${notes.length ? notes.map(noteMarkup).join("") : '<div class="empty">No notes.</div>'}</section>`
+        ${sharing ? "" : `<section aria-label="Notes">${notes.length ? notes.map(noteMarkup).join("") : '<div class="empty">No notes.</div>'}</section>`}`
         }
       </main>
     </div>
@@ -175,8 +176,7 @@ function render() {
     };
   });
   if (notifications) return;
-  document.querySelector("#file").onchange = async (event) => {
-    const file = event.target.files[0];
+  function attachImage(file) {
     if (!file) return;
     if (!file.type.startsWith("image/")) return toast("Select an image.");
     if (file.size > 2 * 1024 * 1024)
@@ -190,10 +190,20 @@ function render() {
       document.querySelector("#remove-image").onclick = () => {
         attachment = null;
         container.hidden = true;
-        event.target.value = "";
+        document.querySelector("#file").value = "";
       };
     };
     reader.readAsDataURL(file);
+  }
+  document.querySelector("#file").onchange = (event) =>
+    attachImage(event.target.files[0]);
+  document.querySelector("#note-text").onpaste = (event) => {
+    const file = Array.from(event.clipboardData?.files || []).find((file) =>
+      file.type.startsWith("image/")
+    );
+    if (!file) return;
+    event.preventDefault();
+    attachImage(file);
   };
   document.querySelector("#cancel-reply").onclick = () => {
     replyTo = null;
@@ -217,6 +227,7 @@ function render() {
       }
       attachment = null;
       replyTo = null;
+      if (sharing) history.replaceState(null, "", "/");
       render();
       toast("Posted.");
     } catch (error) {
